@@ -19,6 +19,7 @@ from src.shared.core.paths import (
     gold_video_region_dataset_path,
     gold_training_dataset_path,
     metadata_path_for_video,
+    silver_face_metadata_path,
     silver_frame_features_path,
     silver_temporal_features_path,
     silver_video_features_path,
@@ -214,15 +215,18 @@ def build_gold_dataset(
     temporal_rows = []
     for _, row in catalog.iterrows():
         video_path = Path(row["video_path"])
+        video_id = str(row.get("video_id", "") or video_path.stem)
         if not video_path.exists():
             logger.warning("Skipping missing video: %s", video_path)
             continue
 
-        metadata_path = metadata_path_for_video(video_path, metadata_dir)
-        if (overwrite_metadata or not metadata_is_current(metadata_path)) and generate_missing_metadata:
+        metadata_path = metadata_path_for_video(video_path, metadata_dir, video_id)
+        if (overwrite_metadata or not metadata_is_current(metadata_path, video_id)) and generate_missing_metadata:
             extract_face_metadata(
                 video_path,
                 metadata_path,
+                video_id=video_id,
+                silver_output_path=silver_face_metadata_path(video_path, silver_dir, video_id),
                 max_frames=max_frames,
                 sample_fps=sample_fps,
                 face_detector_model_path=face_detector_model_path,
@@ -236,7 +240,7 @@ def build_gold_dataset(
         if not metadata_path.exists():
             logger.warning("Skipping video without metadata: %s", video_path)
             continue
-        if not metadata_is_current(metadata_path):
+        if not metadata_is_current(metadata_path, video_id):
             logger.warning("Skipping video with stale metadata: %s", metadata_path)
             continue
 
@@ -249,12 +253,17 @@ def build_gold_dataset(
                 max_frames=max_frames,
                 sample_fps=sample_fps,
                 label=label,
+                video_id=video_id,
             )
         except Exception as exc:
             logger.exception("Failed to extract features for %s: %s", video_path, exc)
             continue
 
-        frame_saved_path = write_dataframe(frame_features, silver_frame_features_path(video_path, silver_dir), index=False)
+        frame_saved_path = write_dataframe(
+            frame_features,
+            silver_frame_features_path(video_path, silver_dir, video_id),
+            index=False,
+        )
         logger.info("Saved Silver frame features for %s to %s", video_path.name, frame_saved_path)
 
         if isinstance(video_features, pd.DataFrame):

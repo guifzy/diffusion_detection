@@ -452,6 +452,8 @@ def fallback_center_bbox(frame):
 def extract_face_metadata(
     video_path: str | Path,
     output_path: str | Path | None = None,
+    video_id: str | None = None,
+    silver_output_path: str | Path | None = None,
     max_frames: int | None = None,
     sample_fps: float | None = None,
     detect_every: int = 1,
@@ -472,8 +474,8 @@ def extract_face_metadata(
     """
 
     video_path = Path(video_path)
-    video_id = video_path.stem
-    output_path = Path(output_path) if output_path else metadata_path_for_video(video_path, METADATA_DIR)
+    video_id = str(video_id or video_path.stem)
+    output_path = Path(output_path) if output_path else metadata_path_for_video(video_path, METADATA_DIR, video_id)
     processed_at = datetime.now(timezone.utc).isoformat()
     video_properties = get_video_properties(video_path)
     video_fps = float(video_properties["fps"])
@@ -697,7 +699,12 @@ def extract_face_metadata(
 
     save_metadata(metadata, output_path)
     if save_silver:
-        write_silver_face_metadata(metadata, silver_face_metadata_path(video_path))
+        silver_output_path = (
+            Path(silver_output_path)
+            if silver_output_path
+            else silver_face_metadata_path(video_path, video_id=video_id)
+        )
+        write_silver_face_metadata(metadata, silver_output_path)
     logger.info("Saved %s metadata rows to %s", len(metadata), output_path)
     return metadata
 
@@ -761,7 +768,7 @@ def write_silver_face_metadata(metadata: list[dict[str, Any]], output_path: str 
     return write_dataframe(pd.DataFrame(metadata_to_frame_contract_rows(metadata)), output_path, index=False)
 
 
-def metadata_is_current(metadata_path: str | Path) -> bool:
+def metadata_is_current(metadata_path: str | Path, expected_video_id: str | None = None) -> bool:
     path = Path(metadata_path)
     if not path.exists():
         return False
@@ -775,6 +782,8 @@ def metadata_is_current(metadata_path: str | Path) -> bool:
         return False
     for item in metadata:
         if str(item.get("pipeline_version", "")) != str(PIPELINE_VERSION):
+            return False
+        if expected_video_id is not None and str(item.get("video_id", "")) != str(expected_video_id):
             return False
         if not item.get("regions"):
             return False
@@ -827,8 +836,9 @@ def process_catalog(
             logger.warning("Skipping manifest row without storage_path or filename.")
             continue
 
-        output_path = metadata_path_for_video(video_path, metadata_dir)
-        if output_path.exists() and not overwrite and metadata_is_current(output_path):
+        video_id = str(row.get("video_id", "") or video_path.stem)
+        output_path = metadata_path_for_video(video_path, metadata_dir, video_id)
+        if output_path.exists() and not overwrite and metadata_is_current(output_path, video_id):
             outputs.append(output_path)
             continue
         if not video_path.exists():
@@ -837,6 +847,8 @@ def process_catalog(
         extract_face_metadata(
             video_path,
             output_path,
+            video_id=video_id,
+            silver_output_path=silver_face_metadata_path(video_path, Path(metadata_dir).parent, video_id),
             max_frames=max_frames,
             sample_fps=sample_fps,
             detect_every=detect_every,

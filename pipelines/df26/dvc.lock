@@ -1,0 +1,77 @@
+schema: '2.0'
+stages:
+  df26_download:
+    cmd: python -m src.data_engineering.ingestion.df26 download --repo-id 
+      DF26/DF26 --output-dir data/external/df26
+    deps:
+    - path: src/data_engineering/ingestion/df26.py
+      hash: md5
+      md5: 9b8dd19b217f17be674c4977183c2db2
+      size: 19509
+    - path: src/shared/core/paths.py
+      hash: md5
+      md5: b043a343b66bdb1b82d731e8c6c2d175
+      size: 3854
+    outs:
+    - path: data/external/df26
+      hash: md5
+      md5: d67feba727d059475d9719c876739c6a.dir
+      size: 3413782235
+      nfiles: 5393
+  df26_prepare_manifest:
+    cmd: python -m src.data_engineering.ingestion.df26 manifest --dataset-dir 
+      data/external/df26 --output data/bronze/manifests/bronze_manifest_df26.csv
+      --splits-output data/bronze/manifests/df26_logos_splits.csv --repo-id 
+      DF26/DF26 --limit 0
+    deps:
+    - path: data/external/df26/metadata/videos.csv
+      hash: md5
+      md5: 76673d97f03b7c3f9a347d4c5335f867
+      size: 2386000
+    - path: src/data_engineering/ingestion/df26.py
+      hash: md5
+      md5: 9b8dd19b217f17be674c4977183c2db2
+      size: 19509
+    - path: src/shared/core/paths.py
+      hash: md5
+      md5: b043a343b66bdb1b82d731e8c6c2d175
+      size: 3854
+    outs:
+    - path: data/bronze/manifests/bronze_manifest_df26.csv
+      hash: md5
+      md5: 5bc7cf1dd5f37e201afc6a614f54c451
+      size: 1696814
+    - path: data/bronze/manifests/df26_logos_splits.csv
+      hash: md5
+      md5: 8459b2e12ba906b44abfe761cb47d369
+      size: 2389469
+  df26_build_silver_metadata:
+    cmd: python -m src.data_engineering.pipeline preprocess --manifest 
+      data/bronze/manifests/bronze_manifest_df26.csv --videos-dir 
+      data/external/df26 --metadata-dir data/df26/silver/face_metadata_json 
+      --max-frames 25 --sample-fps 5.0 --detect-every 1 --face-detector-model 
+      models/face_detector.task --face-model 
+      experimentos/grupo_b/data/extracted/face_landmarker.task --segmenter-model
+      models/image_segmenter.task --max-faces 10 --face-detection-confidence 0.3
+      --face-landmark-confidence 0.3
+    deps:
+    - path: data/bronze/manifests/bronze_manifest_df26.csv
+      hash: md5
+      md5: 5bc7cf1dd5f37e201afc6a614f54c451
+      size: 1696814
+    - path: data/external/df26
+      hash: md5
+      md5: d67feba727d059475d9719c876739c6a.dir
+      size: 3413782235
+      nfiles: 5393
+    - path: src
+      hash: md5
+      md5: 7f20c790571b26156384634135ea361b.dir
+      size: 574820
+      nfiles: 102
+    outs:
+    - path: data/df26/silver/face_metadata_json
+      hash: md5
+      md5: 9aaa543af49cbf2784bb1b2aa67561f9.dir
+      size: 1004104797
+      nfiles: 271

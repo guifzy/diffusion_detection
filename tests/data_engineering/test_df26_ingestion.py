@@ -3,6 +3,7 @@ from __future__ import annotations
 import pandas as pd
 
 from src.data_engineering.ingestion.df26 import build_df26_manifest
+from src.shared.core.paths import metadata_path_for_video, silver_frame_features_path
 
 
 def test_build_df26_manifest_preserves_training_roles_and_logos_splits(tmp_path) -> None:
@@ -52,3 +53,20 @@ def test_build_df26_manifest_preserves_training_roles_and_logos_splits(tmp_path)
         & splits["df26_generator"].eq("Kling_3.0")
     ].iloc[0]
     assert commercial_split["dataset_split"] == "holdout_commercial"
+
+
+def test_df26_artifacts_use_manifest_video_id_when_filenames_collide(tmp_path) -> None:
+    first_video = tmp_path / "generator_a" / "clip001.mp4"
+    second_video = tmp_path / "generator_b" / "clip001.mp4"
+    first_id = "df26__fake__scenario__generator_a__clip001"
+    second_id = "df26__fake__scenario__generator_b__clip001"
+
+    first_metadata = metadata_path_for_video(first_video, tmp_path / "metadata", first_id)
+    second_metadata = metadata_path_for_video(second_video, tmp_path / "metadata", second_id)
+    first_features = silver_frame_features_path(first_video, tmp_path / "silver", first_id)
+    second_features = silver_frame_features_path(second_video, tmp_path / "silver", second_id)
+
+    assert first_metadata != second_metadata
+    assert first_features != second_features
+    assert first_id in first_metadata.name
+    assert second_id in second_metadata.name

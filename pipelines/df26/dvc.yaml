@@ -55,6 +55,8 @@ stages:
     outs:
       - ${df26.metadata_dir}:
           persist: true
+      - ${df26.silver_dir}/face_metadata:
+          persist: true
 
   df26_build_gold_dataset:
     wdir: ../..
@@ -81,6 +83,7 @@ stages:
       - src
       - ${df26.manifest}
       - ${df26.metadata_dir}
+      - ${df26.silver_dir}/face_metadata
       - ${df26.dataset_dir}
     outs:
       - ${df26.silver_dir}/frame_features:
@@ -109,6 +112,7 @@ stages:
       - src
       - ${df26.manifest}
       - ${df26.metadata_dir}
+      - ${df26.silver_dir}/face_metadata
       - ${df26.silver_dir}/frame_features
       - ${df26.silver_dir}/video_features
       - ${df26.silver_dir}/temporal_features

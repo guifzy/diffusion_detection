@@ -1,4 +1,4 @@
-# Contrato cientifico dos sinais v0.3.0
+# Contrato cientifico dos sinais v0.3.1
 
 Este documento define a fonte de verdade dos atributos extraidos no nivel de
 frame pelos grupos A-E. O objetivo e impedir divergencia entre notebooks,
@@ -6,7 +6,7 @@ pipeline e documentacao durante a etapa de consolidacao metodologica.
 
 | Campo | Definicao |
 | --- | --- |
-| Versao do pipeline | `0.3.0` |
+| Versao do pipeline | `0.3.1` |
 | Codigo canonico | `src/shared/features/` |
 | Unidade atual de extracao | Frame e regiao MediaPipe |
 | Unidade atual de agregacao regional | Video e regiao, por estatisticas estaticas e temporais |
@@ -19,7 +19,7 @@ Os notebooks experimentais importam os extratores canonicos e nao devem manter
 formulas independentes. Qualquer mudanca de formula, nome de coluna ou
 interpretacao exige nova versao ou registro explicito de migracao.
 
-A versao `0.3.0` implementa sinais estaticos e derivados temporais calculados
+A versao `0.3.1` implementa sinais estaticos e derivados temporais calculados
 sobre series ordenadas por `timestamp_s`. As agregacoes estaticas por video
 continuam existindo, mas a Gold final de treino passa a combinar informacao
 estatica e temporal em uma linha por video.

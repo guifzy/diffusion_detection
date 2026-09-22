@@ -198,6 +198,7 @@ def extract_frame_metrics(
     max_frames: int | None = None,
     sample_fps: float | None = None,
     label: str | None = None,
+    video_id: str | None = None,
 ) -> pd.DataFrame:
     metadata = load_metadata(metadata_path)
     video_properties = get_video_properties(video_path)
@@ -216,7 +217,7 @@ def extract_frame_metrics(
 
         for context in region_contexts:
             features = {
-                "video_id": Path(video_path).stem,
+                "video_id": str(video_id or Path(video_path).stem),
                 "video_name": Path(video_path).name,
                 "frame_id": int(frame_idx),
                 "frame": int(frame_idx),

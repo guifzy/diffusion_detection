@@ -59,6 +59,7 @@ def extract_video_frame_features(
     max_frames: int | None = None,
     sample_fps: float | None = None,
     label: str | None = None,
+    video_id: str | None = None,
 ) -> pd.DataFrame:
     frame_features = extract_frame_metrics(
         video_path,
@@ -67,6 +68,7 @@ def extract_video_frame_features(
         max_frames=max_frames,
         sample_fps=sample_fps,
         label=label,
+        video_id=video_id,
     )
     if not frame_features.empty:
         frame_features["feature_groups_used"] = groups_to_string(groups)
@@ -175,6 +177,7 @@ def build_video_features(
     max_frames: int | None = None,
     sample_fps: float | None = None,
     label: str | None = None,
+    video_id: str | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     frame_features = extract_video_frame_features(
         video_path,
@@ -183,11 +186,12 @@ def build_video_features(
         max_frames=max_frames,
         sample_fps=sample_fps,
         label=label,
+        video_id=video_id,
     )
     video_features = aggregate_video_region_features(
         frame_features,
         groups=groups,
-        video_id=Path(video_path).stem,
+        video_id=str(video_id or Path(video_path).stem),
         label=label,
     )
     return frame_features, video_features

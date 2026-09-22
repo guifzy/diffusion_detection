@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import re
 from pathlib import Path
 
 
@@ -53,16 +55,39 @@ def video_id_from_path(video_path: str | Path) -> str:
     return Path(video_path).stem
 
 
-def metadata_path_for_video(video_path: str | Path, metadata_dir: str | Path = METADATA_DIR) -> Path:
-    return Path(metadata_dir) / f"{video_id_from_path(video_path)}_meta.json"
+def artifact_id_for_video(video_path: str | Path, video_id: str | None = None) -> str:
+    raw_id = str(video_id or video_id_from_path(video_path)).strip()
+    safe_id = re.sub(r"[^A-Za-z0-9_.-]+", "_", raw_id).strip("._")
+    if not safe_id:
+        safe_id = video_id_from_path(video_path)
+    if safe_id != raw_id:
+        digest = hashlib.sha256(raw_id.encode("utf-8")).hexdigest()[:10]
+        safe_id = f"{safe_id}__{digest}"
+    return safe_id
 
 
-def silver_frame_features_path(video_path: str | Path, silver_dir: str | Path = SILVER_DIR) -> Path:
-    return Path(silver_dir) / "frame_features" / f"{video_id_from_path(video_path)}.parquet"
+def metadata_path_for_video(
+    video_path: str | Path,
+    metadata_dir: str | Path = METADATA_DIR,
+    video_id: str | None = None,
+) -> Path:
+    return Path(metadata_dir) / f"{artifact_id_for_video(video_path, video_id)}_meta.json"
 
 
-def silver_face_metadata_path(video_path: str | Path, silver_dir: str | Path = SILVER_DIR) -> Path:
-    return Path(silver_dir) / "face_metadata" / f"{video_id_from_path(video_path)}.parquet"
+def silver_frame_features_path(
+    video_path: str | Path,
+    silver_dir: str | Path = SILVER_DIR,
+    video_id: str | None = None,
+) -> Path:
+    return Path(silver_dir) / "frame_features" / f"{artifact_id_for_video(video_path, video_id)}.parquet"
+
+
+def silver_face_metadata_path(
+    video_path: str | Path,
+    silver_dir: str | Path = SILVER_DIR,
+    video_id: str | None = None,
+) -> Path:
+    return Path(silver_dir) / "face_metadata" / f"{artifact_id_for_video(video_path, video_id)}.parquet"
 
 
 def silver_video_features_path(silver_dir: str | Path = SILVER_DIR) -> Path:
