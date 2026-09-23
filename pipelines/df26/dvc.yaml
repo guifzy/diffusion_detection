@@ -79,6 +79,9 @@ stages:
       --max-faces ${df26.max_faces}
       --face-detection-confidence ${df26.face_detection_confidence}
       --face-landmark-confidence ${df26.face_landmark_confidence}
+      --feature-workers ${df26.feature_workers}
+      --opencv-threads-per-worker ${df26.opencv_threads_per_worker}
+      --resume-feature-extraction ${df26.resume_feature_extraction}
     deps:
       - src
       - ${df26.manifest}

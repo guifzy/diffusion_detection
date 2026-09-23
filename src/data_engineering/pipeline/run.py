@@ -148,6 +148,9 @@ def run_gold(
     max_faces: int = 10,
     face_detection_confidence: float = 0.3,
     face_landmark_confidence: float = 0.3,
+    feature_workers: int = 1,
+    opencv_threads_per_worker: int = 1,
+    resume_feature_extraction: bool = True,
     run_id: str | None = None,
 ) -> object:
     from src.data_engineering.datasets.gold import build_gold_dataset
@@ -172,6 +175,9 @@ def run_gold(
         max_faces=max_faces,
         face_detection_confidence=face_detection_confidence,
         face_landmark_confidence=face_landmark_confidence,
+        feature_workers=feature_workers,
+        opencv_threads_per_worker=opencv_threads_per_worker,
+        resume_feature_extraction=resume_feature_extraction,
     )
     log_pipeline_event("stage_end", "build_gold_dataset", "success", run_id, {"rows": len(dataset)})
     return dataset
@@ -358,6 +364,9 @@ def build_parser() -> argparse.ArgumentParser:
     gold.add_argument("--max-faces", type=int, default=10)
     gold.add_argument("--face-detection-confidence", type=float, default=0.3)
     gold.add_argument("--face-landmark-confidence", type=float, default=0.3)
+    gold.add_argument("--feature-workers", type=int, default=1)
+    gold.add_argument("--opencv-threads-per-worker", type=int, default=1)
+    gold.add_argument("--resume-feature-extraction", nargs="?", const=True, default=True, type=parse_bool)
     gold.add_argument("--run-id")
 
     validate = subparsers.add_parser("validate", help="Validate contracts and write a quality report.")
@@ -389,6 +398,9 @@ def build_parser() -> argparse.ArgumentParser:
     build.add_argument("--max-faces", type=int, default=10)
     build.add_argument("--face-detection-confidence", type=float, default=0.3)
     build.add_argument("--face-landmark-confidence", type=float, default=0.3)
+    build.add_argument("--feature-workers", type=int, default=1)
+    build.add_argument("--opencv-threads-per-worker", type=int, default=1)
+    build.add_argument("--resume-feature-extraction", nargs="?", const=True, default=True, type=parse_bool)
     build.add_argument("--generate-missing-metadata", nargs="?", const=True, default=False, type=parse_bool)
     build.add_argument("--overwrite-metadata", nargs="?", const=True, default=False, type=parse_bool)
     build.add_argument("--skip-ingest", action="store_true")
@@ -460,6 +472,9 @@ def main() -> None:
             max_faces=args.max_faces,
             face_detection_confidence=args.face_detection_confidence,
             face_landmark_confidence=args.face_landmark_confidence,
+            feature_workers=args.feature_workers,
+            opencv_threads_per_worker=args.opencv_threads_per_worker,
+            resume_feature_extraction=args.resume_feature_extraction,
             run_id=args.run_id,
         )
         logger.info("Gold build finished with %s rows.", len(dataset))

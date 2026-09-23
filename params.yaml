@@ -19,6 +19,9 @@ pipeline:
   label_column: label
   generate_missing_metadata: true
   overwrite_metadata: false
+  feature_workers: 1
+  opencv_threads_per_worker: 1
+  resume_feature_extraction: true
 
 df26:
   repo_id: DF26/DF26
@@ -43,3 +46,6 @@ df26:
   manifest_limit: 0
   generate_missing_metadata: true
   overwrite_metadata: false
+  feature_workers: 2
+  opencv_threads_per_worker: 1
+  resume_feature_extraction: true

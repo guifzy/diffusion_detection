@@ -60,6 +60,9 @@ stages:
       --max-faces ${pipeline.max_faces}
       --face-detection-confidence ${pipeline.face_detection_confidence}
       --face-landmark-confidence ${pipeline.face_landmark_confidence}
+      --feature-workers ${pipeline.feature_workers}
+      --opencv-threads-per-worker ${pipeline.opencv_threads_per_worker}
+      --resume-feature-extraction ${pipeline.resume_feature_extraction}
     deps:
       - src
       - ${pipeline.manifest}

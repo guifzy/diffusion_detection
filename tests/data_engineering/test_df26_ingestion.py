@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pandas as pd
 
+from src.config import config_fingerprint
 from src.data_engineering.ingestion.df26 import build_df26_manifest
 from src.shared.core.paths import metadata_path_for_video, silver_frame_features_path
 
@@ -70,3 +71,10 @@ def test_df26_artifacts_use_manifest_video_id_when_filenames_collide(tmp_path) -
     assert first_features != second_features
     assert first_id in first_metadata.name
     assert second_id in second_metadata.name
+
+
+def test_config_fingerprints_distinguish_signal_and_runtime_configuration() -> None:
+    signal = {"groups": "abcde", "max_frames": 25, "sample_fps": 5.0, "temporal_min_points": 3}
+    assert config_fingerprint(signal) == config_fingerprint(signal)
+    assert config_fingerprint(signal) != config_fingerprint({**signal, "max_frames": 20})
+    assert config_fingerprint({"feature_workers": 1}) != config_fingerprint({"feature_workers": 2})

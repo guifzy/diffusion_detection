@@ -596,6 +596,21 @@ python -m playwright install chromium
 dvc repro validate_data_contracts
 ```
 
+### Execução Paralela
+
+Copie `.env.example` para `.env` e ajuste os controles locais de processamento:
+
+```text
+FEATURE_WORKERS=2
+OPENCV_THREADS_PER_WORKER=1
+RESUME_FEATURE_EXTRACTION=true
+```
+
+`FEATURE_WORKERS` define quantos vídeos têm os sinais extraídos em paralelo.
+`OPENCV_THREADS_PER_WORKER=1` evita excesso de threads internas. A retomada
+reutiliza apenas Parquets com o mesmo fingerprint científico; `params.yaml`
+continua sendo a fonte versionada dos parâmetros analíticos.
+
 ### Pipeline Manual Com Links
 
 ```bash

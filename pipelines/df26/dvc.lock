@@ -10,8 +10,8 @@ stages:
       size: 19509
     - path: src/shared/core/paths.py
       hash: md5
-      md5: b043a343b66bdb1b82d731e8c6c2d175
-      size: 3854
+      md5: 11013a905428d2ab1511c4a1cd366179
+      size: 4503
     outs:
     - path: data/external/df26
       hash: md5
@@ -34,12 +34,12 @@ stages:
       size: 19509
     - path: src/shared/core/paths.py
       hash: md5
-      md5: b043a343b66bdb1b82d731e8c6c2d175
-      size: 3854
+      md5: 11013a905428d2ab1511c4a1cd366179
+      size: 4503
     outs:
     - path: data/bronze/manifests/bronze_manifest_df26.csv
       hash: md5
-      md5: 5bc7cf1dd5f37e201afc6a614f54c451
+      md5: 1aeb0553ea2b8ce32f8e99839682baf4
       size: 1696814
     - path: data/bronze/manifests/df26_logos_splits.csv
       hash: md5
@@ -57,7 +57,7 @@ stages:
     deps:
     - path: data/bronze/manifests/bronze_manifest_df26.csv
       hash: md5
-      md5: 5bc7cf1dd5f37e201afc6a614f54c451
+      md5: 1aeb0553ea2b8ce32f8e99839682baf4
       size: 1696814
     - path: data/external/df26
       hash: md5
@@ -66,12 +66,17 @@ stages:
       nfiles: 5393
     - path: src
       hash: md5
-      md5: 7f20c790571b26156384634135ea361b.dir
-      size: 574820
-      nfiles: 102
+      md5: 84b36a57ec4825cbc29fe3e56875a6d2.dir
+      size: 596192
+      nfiles: 104
     outs:
+    - path: data/df26/silver/face_metadata
+      hash: md5
+      md5: e716aba8af90add74cf4487d11a6f0cd.dir
+      size: 56913762
+      nfiles: 2691
     - path: data/df26/silver/face_metadata_json
       hash: md5
-      md5: 9aaa543af49cbf2784bb1b2aa67561f9.dir
-      size: 1004104797
-      nfiles: 271
+      md5: 0b1760e7dccd69e76f844e1ca1c53bc1.dir
+      size: 9671411066
+      nfiles: 2691

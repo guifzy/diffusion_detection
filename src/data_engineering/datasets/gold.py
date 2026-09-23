@@ -3,12 +3,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import logging
+from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
 
-from src.shared.core.io_utils import write_dataframe
+from src.config import config_fingerprint, runtime_settings
+from src.shared.core.io_utils import read_dataframe, write_dataframe, write_dataframe_atomic
 from src.shared.core.paths import (
     BRONZE_MANIFEST_PATH,
     BRONZE_VIDEOS_DIR,
@@ -25,11 +27,43 @@ from src.shared.core.paths import (
     silver_video_features_path,
 )
 from src.shared.core.version import PIPELINE_VERSION
-from src.shared.features.extractor import build_video_features
+from src.shared.features.extractor import aggregate_video_region_features, build_video_features
 from src.shared.features.temporal import aggregate_region_temporal_features
 from src.data_engineering.preprocessing import extract_face_metadata, metadata_is_current
 
 logger = logging.getLogger(__name__)
+
+
+def _frame_features_are_current(path: Path, video_id: str, fingerprint: str) -> bool:
+    if not path.exists():
+        return False
+    try:
+        features = read_dataframe(path)
+    except (OSError, ValueError, ImportError):
+        return False
+    return (
+        not features.empty
+        and "video_id" in features
+        and "feature_config_fingerprint" in features
+        and features["video_id"].astype(str).eq(video_id).all()
+        and features["feature_config_fingerprint"].astype(str).eq(fingerprint).all()
+    )
+
+
+def _extract_frame_features_task(task: dict) -> str:
+    """Worker entrypoint: derive and atomically save one video's frame features."""
+    import cv2
+
+    cv2.setNumThreads(int(task["opencv_threads_per_worker"]))
+    frame_features, _ = build_video_features(
+        task["video_path"], task["metadata_path"], groups=task["groups"],
+        max_frames=task["max_frames"], sample_fps=task["sample_fps"],
+        label=task["label"], video_id=task["video_id"],
+    )
+    frame_features["feature_config_fingerprint"] = task["feature_config_fingerprint"]
+    frame_features["execution_config_fingerprint"] = task["execution_config_fingerprint"]
+    write_dataframe_atomic(frame_features, task["frame_path"], index=False)
+    return task["frame_path"]
 
 
 GOLD_GOVERNANCE_DEFAULTS = {
@@ -200,6 +234,9 @@ def build_gold_dataset(
     train_ratio: float = 0.7,
     validation_ratio: float = 0.15,
     missing_feature_threshold: float = 0.5,
+    feature_workers: int = 1,
+    opencv_threads_per_worker: int = 1,
+    resume_feature_extraction: bool = True,
 ) -> pd.DataFrame:
     ensure_data_dirs()
     output_path = Path(output_path) if output_path else gold_training_dataset_path(gold_dir)
@@ -211,8 +248,18 @@ def build_gold_dataset(
     if limit is not None:
         catalog = catalog.head(limit)
 
-    rows = []
-    temporal_rows = []
+    runtime_config = runtime_settings(feature_workers, opencv_threads_per_worker, resume_feature_extraction)
+    signal_config = {
+        "groups": groups,
+        "max_frames": max_frames,
+        "sample_fps": sample_fps,
+        "temporal_min_points": temporal_min_points,
+        "pipeline_version": PIPELINE_VERSION,
+    }
+    feature_config_fingerprint = config_fingerprint(signal_config)
+    execution_config_fingerprint = config_fingerprint(runtime_config)
+    processable_rows = []
+    tasks = []
     for _, row in catalog.iterrows():
         video_path = Path(row["video_path"])
         video_id = str(row.get("video_id", "") or video_path.stem)
@@ -237,34 +284,41 @@ def build_gold_dataset(
                 face_landmark_confidence=face_landmark_confidence,
             )
 
-        if not metadata_path.exists():
-            logger.warning("Skipping video without metadata: %s", video_path)
-            continue
         if not metadata_is_current(metadata_path, video_id):
-            logger.warning("Skipping video with stale metadata: %s", metadata_path)
+            logger.warning("Skipping video with missing or stale metadata: %s", metadata_path)
             continue
+        frame_path = silver_frame_features_path(video_path, silver_dir, video_id)
+        processable_rows.append((row, video_path, video_id, frame_path))
+        if not (runtime_config["resume_feature_extraction"] and _frame_features_are_current(frame_path, video_id, feature_config_fingerprint)):
+            tasks.append({
+                "video_path": str(video_path), "metadata_path": str(metadata_path), "frame_path": str(frame_path),
+                "video_id": video_id, "label": row.get("label"), "groups": groups, "max_frames": max_frames,
+                "sample_fps": sample_fps, "opencv_threads_per_worker": runtime_config["opencv_threads_per_worker"],
+                "feature_config_fingerprint": feature_config_fingerprint,
+                "execution_config_fingerprint": execution_config_fingerprint,
+            })
 
+    logger.info("Frame feature extraction: %s to compute, %s reusable, workers=%s.", len(tasks), len(processable_rows) - len(tasks), runtime_config["feature_workers"])
+    if runtime_config["feature_workers"] == 1:
+        for task in tasks:
+            _extract_frame_features_task(task)
+    elif tasks:
+        with ProcessPoolExecutor(max_workers=runtime_config["feature_workers"]) as executor:
+            list(executor.map(_extract_frame_features_task, tasks))
+
+    rows = []
+    temporal_rows = []
+    for row, video_path, video_id, frame_path in processable_rows:
         label = row.get("label")
         try:
-            frame_features, video_features = build_video_features(
-                video_path,
-                metadata_path,
-                groups=groups,
-                max_frames=max_frames,
-                sample_fps=sample_fps,
-                label=label,
-                video_id=video_id,
-            )
+            frame_features = read_dataframe(frame_path)
+            video_features = aggregate_video_region_features(frame_features, groups=groups, video_id=video_id, label=label)
         except Exception as exc:
-            logger.exception("Failed to extract features for %s: %s", video_path, exc)
+            logger.exception("Failed to read or aggregate features for %s: %s", video_path, exc)
             continue
 
-        frame_saved_path = write_dataframe(
-            frame_features,
-            silver_frame_features_path(video_path, silver_dir, video_id),
-            index=False,
-        )
-        logger.info("Saved Silver frame features for %s to %s", video_path.name, frame_saved_path)
+        video_features["feature_config_fingerprint"] = feature_config_fingerprint
+        video_features["execution_config_fingerprint"] = execution_config_fingerprint
 
         if isinstance(video_features, pd.DataFrame):
             video_features = video_features.copy()
@@ -290,6 +344,8 @@ def build_gold_dataset(
         )
         if not temporal_features.empty:
             temporal_features = temporal_features.copy()
+            temporal_features["feature_config_fingerprint"] = feature_config_fingerprint
+            temporal_features["execution_config_fingerprint"] = execution_config_fingerprint
             temporal_features["filename"] = video_path.name
             temporal_features["source_url"] = row.get("source_url", "")
             temporal_features["storage_path"] = str(video_path)
@@ -542,6 +598,9 @@ def main() -> None:
     parser.add_argument("--overwrite-metadata", action="store_true")
     parser.add_argument("--face-detector-model", type=Path, default=None)
     parser.add_argument("--face-model", type=Path, default=None)
+    parser.add_argument("--feature-workers", type=int, default=1)
+    parser.add_argument("--opencv-threads-per-worker", type=int, default=1)
+    parser.add_argument("--resume-feature-extraction", action="store_true", default=True)
     parser.add_argument("--segmenter-model", type=Path, default=None)
     parser.add_argument("--max-faces", type=int, default=10)
     parser.add_argument("--face-detection-confidence", type=float, default=0.3)
@@ -569,6 +628,9 @@ def main() -> None:
         overwrite_metadata=args.overwrite_metadata,
         face_detector_model_path=args.face_detector_model,
         face_model_path=args.face_model,
+        feature_workers=args.feature_workers,
+        opencv_threads_per_worker=args.opencv_threads_per_worker,
+        resume_feature_extraction=args.resume_feature_extraction,
         segmenter_model_path=args.segmenter_model,
         max_faces=args.max_faces,
         face_detection_confidence=args.face_detection_confidence,
