@@ -66,6 +66,23 @@ def validate_table_contract(path: str | Path, contract_name: str) -> ContractVal
             invalid_values={},
             status="missing",
         )
+    if path.suffix == ".parquet" and path.exists():
+        import pandas as pd
+        import pyarrow.parquet as pq
+
+        parquet = pq.ParquetFile(path)
+        available = set(parquet.schema_arrow.names)
+        contract = CONTRACTS[contract_name]
+        control = set(contract.required_columns) | set(contract.accepted_values or {})
+        df = pd.read_parquet(path, columns=sorted(control & available))
+        result = validate_dataframe_contract(df, contract_name, path)
+        return ContractValidationResult(
+            contract_name=result.contract_name, path=result.path, exists=True,
+            row_count=parquet.metadata.num_rows,
+            missing_columns=tuple(column for column in contract.required_columns if column not in available),
+            invalid_values=result.invalid_values,
+            status="failed" if result.invalid_values or not available.issuperset(contract.required_columns) else "passed",
+        )
     df = read_dataframe(path)
     return validate_dataframe_contract(df, contract_name, path)
 

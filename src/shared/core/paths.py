@@ -94,8 +94,24 @@ def silver_video_features_path(silver_dir: str | Path = SILVER_DIR) -> Path:
     return Path(silver_dir) / "video_features" / "video_features.parquet"
 
 
+def silver_video_feature_part_path(
+    video_path: str | Path,
+    silver_dir: str | Path = SILVER_DIR,
+    video_id: str | None = None,
+) -> Path:
+    return Path(silver_dir) / "video_features" / "by_video" / f"{artifact_id_for_video(video_path, video_id)}.parquet"
+
+
 def silver_temporal_features_path(silver_dir: str | Path = SILVER_DIR) -> Path:
     return Path(silver_dir) / "temporal_features" / "temporal_features.parquet"
+
+
+def silver_temporal_feature_part_path(
+    video_path: str | Path,
+    silver_dir: str | Path = SILVER_DIR,
+    video_id: str | None = None,
+) -> Path:
+    return Path(silver_dir) / "temporal_features" / "by_video" / f"{artifact_id_for_video(video_path, video_id)}.parquet"
 
 
 def gold_video_region_dataset_path(gold_dir: str | Path = GOLD_DIR) -> Path:

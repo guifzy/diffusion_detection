@@ -469,9 +469,9 @@ O projeto gera dois datasets Gold:
 | Artefato                              | Grão                          | Uso                                 |
 | ------------------------------------- | ------------------------------ | ----------------------------------- |
 | `gold_video_region_dataset.parquet` | uma linha por vídeo e região | EDA, auditoria regional e ablação |
-| `gold_training_dataset.parquet`     | uma linha por vídeo           | treino e serving                    |
+| `gold_training_dataset.parquet`     | uma linha por vídeo e região apta | treino regional e agregação de predições por vídeo |
 
-A Gold de treino agrega regiões por `region_type`. Exemplo de colunas:
+A Gold de treino mantém `region` e `region_type` como colunas. Para cada descritor espacial selecionado, conserva a média entre frames; para os descritores temporalizados disponíveis, conserva o desvio da primeira e segunda derivadas. Exemplo de colunas:
 
 ```text
 video_id
@@ -479,25 +479,16 @@ target_label
 dataset_split
 is_trainable
 missing_feature_ratio
-rosto_completo__lbp_r1_p8_face_entropy_norm_mean
-rosto_completo__temporal__lbp_r1_p8_face_entropy_norm__d1_std
-olhos__photo_face_l_mean_mean
-boca__temporal__sobel_face_gradient_energy__d2_std
-fundo__fft_background_high_power_ratio_mean
+region
+region_type
+lbp_r1_p8_face_entropy_norm_mean
+temporal__lbp_r1_p8_face_entropy_norm__d1_std
+photo_face_l_mean_mean
+temporal__sobel_face_gradient_energy__d2_std
+fft_background_high_power_ratio_mean
 ```
 
-Quando há múltiplas faces, as regiões são consolidadas por tipo:
-
-```text
-rosto_completo_1 + rosto_completo_2 -> rosto_completo__
-olhos_1 + olhos_2                 -> olhos__
-boca_1 + boca_2                   -> boca__
-corpo_1 + corpo_2                 -> corpo__
-fundo                              -> fundo__
-```
-
-Isso evita tratar múltiplas regiões do mesmo vídeo como amostras independentes
-no treinamento final.
+Regiões diferentes do mesmo vídeo recebem o mesmo `dataset_split` por `video_id`. No treinamento, a separação e a validação devem agrupar por vídeo; predições regionais precisam ser agregadas por vídeo antes de calcular métricas de classificação. A Gold regional conserva também linhas reprovadas no controle de qualidade, enquanto a Gold de treino inclui somente `is_trainable=True`.
 
 ## Qualidade E Validação
 
@@ -743,7 +734,17 @@ visualmente as regiões e realizar EDA dos sinais:
 - contribuição dos derivados temporais;
 - ablação por gerador no protocolo LOGOS.
 
-Só depois disso a modelagem deve consolidar os classificadores baseline.
+O comando, os artefatos e as ressalvas metodológicas estão em
+[`docs/df26_eda.md`](docs/df26_eda.md). A EDA lê a Gold regional concluída,
+produz tabelas e figuras por classe, região e família, e inclui uma ablação
+exploratória LOGOS com origens (`cenário/clip_id`) disjuntas entre treino e teste. Os painéis forenses
+comparativos são gerados separadamente a partir de pares com o mesmo `clip_id`.
+Só depois da inspeção desses resultados a modelagem deve consolidar os
+classificadores baseline.
+
+Os resultados revisados, limitações e próximos passos estão em
+[`docs/relatorio_eda_df26.md`](docs/relatorio_eda_df26.md). A apresentação parcial
+incorpora esses resultados e os pares forenses real/falso em slides editáveis.
 
 ## Referências
 

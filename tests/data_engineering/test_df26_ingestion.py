@@ -3,8 +3,15 @@ from __future__ import annotations
 import pandas as pd
 
 from src.config import config_fingerprint
+from src.data_engineering.datasets.gold import _features_are_current
 from src.data_engineering.ingestion.df26 import build_df26_manifest
-from src.shared.core.paths import metadata_path_for_video, silver_frame_features_path
+from src.shared.core.io_utils import write_dataframe_atomic
+from src.shared.core.paths import (
+    metadata_path_for_video,
+    silver_frame_features_path,
+    silver_temporal_feature_part_path,
+    silver_video_feature_part_path,
+)
 
 
 def test_build_df26_manifest_preserves_training_roles_and_logos_splits(tmp_path) -> None:
@@ -66,9 +73,15 @@ def test_df26_artifacts_use_manifest_video_id_when_filenames_collide(tmp_path) -
     second_metadata = metadata_path_for_video(second_video, tmp_path / "metadata", second_id)
     first_features = silver_frame_features_path(first_video, tmp_path / "silver", first_id)
     second_features = silver_frame_features_path(second_video, tmp_path / "silver", second_id)
+    first_static_part = silver_video_feature_part_path(first_video, tmp_path / "silver", first_id)
+    second_static_part = silver_video_feature_part_path(second_video, tmp_path / "silver", second_id)
+    first_temporal_part = silver_temporal_feature_part_path(first_video, tmp_path / "silver", first_id)
+    second_temporal_part = silver_temporal_feature_part_path(second_video, tmp_path / "silver", second_id)
 
     assert first_metadata != second_metadata
     assert first_features != second_features
+    assert first_static_part != second_static_part
+    assert first_temporal_part != second_temporal_part
     assert first_id in first_metadata.name
     assert second_id in second_metadata.name
 
@@ -78,3 +91,16 @@ def test_config_fingerprints_distinguish_signal_and_runtime_configuration() -> N
     assert config_fingerprint(signal) == config_fingerprint(signal)
     assert config_fingerprint(signal) != config_fingerprint({**signal, "max_frames": 20})
     assert config_fingerprint({"feature_workers": 1}) != config_fingerprint({"feature_workers": 2})
+
+
+def test_empty_temporal_checkpoint_is_reusable_when_its_signal_configuration_matches(tmp_path) -> None:
+    path = tmp_path / "temporal.parquet"
+    fingerprint = "signal-config"
+    write_dataframe_atomic(
+        pd.DataFrame({"video_id": pd.Series(dtype="str"), "feature_config_fingerprint": pd.Series(dtype="str")}),
+        path,
+        index=False,
+    )
+
+    assert _features_are_current(path, "video-a", fingerprint, allow_empty=True)
+    assert not _features_are_current(path, "video-a", fingerprint, allow_empty=False)

@@ -3,6 +3,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import logging
+import os
+import uuid
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
@@ -23,26 +25,38 @@ from src.shared.core.paths import (
     metadata_path_for_video,
     silver_face_metadata_path,
     silver_frame_features_path,
+    silver_temporal_feature_part_path,
     silver_temporal_features_path,
+    silver_video_feature_part_path,
     silver_video_features_path,
 )
 from src.shared.core.version import PIPELINE_VERSION
 from src.shared.features.extractor import aggregate_video_region_features, build_video_features
-from src.shared.features.temporal import aggregate_region_temporal_features
+from src.shared.features.temporal import TEMPORAL_METADATA_COLUMNS, aggregate_region_temporal_features
 from src.data_engineering.preprocessing import extract_face_metadata, metadata_is_current
 
 logger = logging.getLogger(__name__)
 
 
 def _frame_features_are_current(path: Path, video_id: str, fingerprint: str) -> bool:
+    return _features_are_current(path, video_id, fingerprint, allow_empty=False)
+
+
+def _features_are_current(path: Path, video_id: str, fingerprint: str, allow_empty: bool = False) -> bool:
+    """Validate a resumable artifact against its video identity and signal setup."""
     if not path.exists():
         return False
     try:
-        features = read_dataframe(path)
+        if path.suffix == ".parquet":
+            # Checkpoint identity is stored in these columns. Reading the full
+            # table here forced every resume to deserialize the feature payload.
+            features = pd.read_parquet(path, columns=["video_id", "feature_config_fingerprint"])
+        else:
+            features = read_dataframe(path)
     except (OSError, ValueError, ImportError):
         return False
     return (
-        not features.empty
+        (allow_empty or not features.empty)
         and "video_id" in features
         and "feature_config_fingerprint" in features
         and features["video_id"].astype(str).eq(video_id).all()
@@ -64,6 +78,91 @@ def _extract_frame_features_task(task: dict) -> str:
     frame_features["execution_config_fingerprint"] = task["execution_config_fingerprint"]
     write_dataframe_atomic(frame_features, task["frame_path"], index=False)
     return task["frame_path"]
+
+
+def _materialize_feature_parts(paths: list[Path], output_path: Path, columns: list[str] | None = None) -> int:
+    """Merge wide checkpoints in resumable, bounded DuckDB batches."""
+    import duckdb
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    if not paths:
+        write_dataframe_atomic(pd.DataFrame(), output_path, index=False)
+        return 0
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    if output_path.exists() and output_path.stat().st_mtime_ns >= max(path.stat().st_mtime_ns for path in paths):
+        existing_schema = pq.read_schema(output_path)
+        if columns is None or existing_schema.names == columns:
+            return pq.ParquetFile(output_path).metadata.num_rows
+    if columns is not None:
+        schema = pq.read_schema(paths[0])
+        fields = [schema.field(name) for name in columns if name in schema.names]
+        schema = pa.schema(fields)
+        temporary = output_path.with_name(f".{output_path.stem}.{uuid.uuid4().hex}.parquet")
+        rows = 0
+        try:
+            with pq.ParquetWriter(temporary, schema, compression="zstd") as writer:
+                for start in range(0, len(paths), 32):
+                    batch = []
+                    for path in paths[start:start + 32]:
+                        available = set(pq.read_schema(path).names)
+                        table = pq.read_table(path, columns=[name for name in schema.names if name in available])
+                        aligned = pa.table({
+                            field.name: table[field.name] if field.name in table.column_names
+                            else pa.nulls(len(table), type=field.type)
+                            for field in schema
+                        }, schema=schema)
+                        batch.append(aligned)
+                    combined = pa.concat_tables(batch)
+                    writer.write_table(combined)
+                    rows += len(combined)
+                    if (start // 32 + 1) % 10 == 0:
+                        logger.info("Materializing selected %s: %s/%s checkpoints", output_path.name, min(start + 32, len(paths)), len(paths))
+            os.replace(temporary, output_path)
+            return rows
+        except Exception:
+            temporary.unlink(missing_ok=True)
+            raise
+    scratch = output_path.parent / f".{output_path.stem}_merge"
+    scratch.mkdir(parents=True, exist_ok=True)
+    inputs = paths
+    level = 0
+    while len(inputs) > 1:
+        batch_size = 8 if len(pq.read_schema(inputs[0]).names) > 20000 else 16
+        outputs = []
+        for start in range(0, len(inputs), batch_size):
+            batch = inputs[start:start + batch_size]
+            target = scratch / f"level_{level}_{start // batch_size:04d}.parquet"
+            if not target.exists() or target.stat().st_mtime_ns < max(path.stat().st_mtime_ns for path in batch):
+                temporary = target.with_name(f".{target.stem}.{uuid.uuid4().hex}.parquet")
+                connection = duckdb.connect()
+                try:
+                    connection.execute("SET memory_limit='2GB'")
+                    connection.execute("SET threads=2")
+                    connection.execute("SET enable_progress_bar=false")
+                    connection.execute("SET temp_directory=?", [str(scratch / "tmp")])
+                    quoted = str(temporary).replace("'", "''")
+                    connection.execute(
+                        f"COPY (SELECT * FROM read_parquet(?, union_by_name=true)) TO '{quoted}' "
+                        "(FORMAT PARQUET, COMPRESSION ZSTD)",
+                        [[str(path) for path in batch]],
+                    )
+                    os.replace(temporary, target)
+                finally:
+                    connection.close()
+            outputs.append(target)
+            if len(outputs) % 10 == 0:
+                logger.info("Materializing %s level %s: %s/%s batches", output_path.name, level, len(outputs), (len(inputs) + batch_size - 1) // batch_size)
+        inputs = outputs
+        level += 1
+    final = inputs[0]
+    if final != output_path:
+        # Keep the final merge checkpoint so a restart can reuse it.
+        import shutil
+        temporary = output_path.with_name(f".{output_path.stem}.{uuid.uuid4().hex}.parquet")
+        shutil.copyfile(final, temporary)
+        os.replace(temporary, output_path)
+    return pq.ParquetFile(output_path).metadata.num_rows
 
 
 GOLD_GOVERNANCE_DEFAULTS = {
@@ -177,6 +276,64 @@ GOLD_CANONICAL_SIGNAL_TOKENS = (
     "sim_mean",
     "sim_std",
 )
+
+GOLD_SCHEMA_VERSION = "video_region_selected_v1"
+GOLD_SIGNAL_PREFIXES = ("lbp_", "sobel_", "lap_", "sift_", "patch_", "residual_", "fft_", "photo_", "shadow_")
+
+
+def _selected_temporal_columns(static_columns: list[str], temporal_columns: list[str]) -> list[str]:
+    spatial = {
+        column[:-5] for column in static_columns
+        if column.startswith(GOLD_SIGNAL_PREFIXES) and column.endswith("_mean")
+    }
+    metadata = set(TEMPORAL_METADATA_COLUMNS) | {
+        "video_id", "region", "region_type", "track_id", "label", "region_id", "region_label",
+        "region_source", "n_temporal_frames", "temporal_min_points", "temporal_time_span_s",
+        "feature_groups_used", "aggregated_at", "pipeline_version", "temporal_missing_feature_ratio",
+        "feature_config_fingerprint", "execution_config_fingerprint", "filename", "source_url",
+        "storage_path", "ingestion_status",
+    } | set(MANIFEST_GOVERNANCE_COLUMNS)
+    return [
+        column for column in temporal_columns
+        if column in metadata or (
+            column.startswith("temporal__")
+            and column.rsplit("__", 1)[0].removeprefix("temporal__") in spatial
+            and column.endswith(("__d1_std", "__d2_std"))
+        )
+    ]
+
+
+def _selected_static_columns(schema) -> list[str]:
+    import pyarrow as pa
+
+    quality_numbers = {"n_frames", "metadata_rows_used", "missing_feature_ratio"}
+    return [
+        field.name for field in schema
+        if (field.name.startswith(GOLD_SIGNAL_PREFIXES) and field.name.endswith("_mean"))
+        or field.name in quality_numbers
+        or not (pa.types.is_integer(field.type) or pa.types.is_floating(field.type) or pa.types.is_decimal(field.type))
+    ]
+
+
+def _select_gold_signals(static_features: pd.DataFrame, temporal_features: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Keep one spatial summary and two temporal variability summaries per base descriptor."""
+    spatial = [
+        column for column in static_features.columns
+        if column.startswith(GOLD_SIGNAL_PREFIXES) and column.endswith("_mean")
+    ]
+    numeric = set(static_features.select_dtypes(include="number").columns)
+    static_keep = [column for column in static_features if column not in numeric or column in spatial or column in {"n_frames", "metadata_rows_used", "missing_feature_ratio"}]
+    base_names = {column[:-5] for column in spatial}
+    temporal_signal = [
+        column for column in temporal_features.columns
+        if column.startswith("temporal__")
+        and column.rsplit("__", 1)[0].removeprefix("temporal__") in base_names
+        and column.endswith(("__d1_std", "__d2_std"))
+    ]
+    temporal_keep = [column for column in ("video_id", "region", "region_type", "track_id") if column in temporal_features]
+    temporal_keep += temporal_signal
+    temporal_keep += [column for column in ("n_temporal_frames", "temporal_time_span_s", "temporal_missing_feature_ratio") if column in temporal_features]
+    return static_features[static_keep], temporal_features[temporal_keep]
 
 GOLD_TEMPORAL_SUFFIXES = (
     "__d1_std",
@@ -306,93 +463,142 @@ def build_gold_dataset(
         with ProcessPoolExecutor(max_workers=runtime_config["feature_workers"]) as executor:
             list(executor.map(_extract_frame_features_task, tasks))
 
-    rows = []
-    temporal_rows = []
+    static_part_paths = []
+    temporal_part_paths = []
+    static_to_compute = 0
+    temporal_to_compute = 0
     for row, video_path, video_id, frame_path in processable_rows:
         label = row.get("label")
-        try:
-            frame_features = read_dataframe(frame_path)
-            video_features = aggregate_video_region_features(frame_features, groups=groups, video_id=video_id, label=label)
-        except Exception as exc:
-            logger.exception("Failed to read or aggregate features for %s: %s", video_path, exc)
+        static_part_path = silver_video_feature_part_path(video_path, silver_dir, video_id)
+        temporal_part_path = silver_temporal_feature_part_path(video_path, silver_dir, video_id)
+        static_current = runtime_config["resume_feature_extraction"] and _features_are_current(
+            static_part_path, video_id, feature_config_fingerprint
+        )
+        temporal_current = runtime_config["resume_feature_extraction"] and _features_are_current(
+            temporal_part_path, video_id, feature_config_fingerprint, allow_empty=True
+        )
+
+        if static_current and temporal_current:
+            static_part_paths.append(static_part_path)
+            temporal_part_paths.append(temporal_part_path)
             continue
 
-        video_features["feature_config_fingerprint"] = feature_config_fingerprint
-        video_features["execution_config_fingerprint"] = execution_config_fingerprint
+        try:
+            frame_features = read_dataframe(frame_path)
+        except Exception as exc:
+            logger.exception("Failed to read frame features for %s: %s", video_path, exc)
+            continue
 
-        if isinstance(video_features, pd.DataFrame):
-            video_features = video_features.copy()
-            video_features["filename"] = video_path.name
-            video_features["source_url"] = row.get("source_url", "")
-            video_features["storage_path"] = str(video_path)
-            video_features["ingestion_status"] = row.get("status", "")
-            video_features = add_manifest_governance_columns(video_features, row)
-            rows.extend(video_features.to_dict(orient="records"))
-        else:
-            video_features["filename"] = video_path.name
-            video_features["source_url"] = row.get("source_url", "")
-            video_features["storage_path"] = str(video_path)
-            video_features["ingestion_status"] = row.get("status", "")
-            for column in MANIFEST_GOVERNANCE_COLUMNS:
-                video_features[column] = row.get(column, "")
-            rows.append(video_features)
+        if not static_current:
+            try:
+                video_features = aggregate_video_region_features(frame_features, groups=groups, video_id=video_id, label=label)
+                video_features = pd.DataFrame(video_features).copy()
+                video_features["feature_config_fingerprint"] = feature_config_fingerprint
+                video_features["execution_config_fingerprint"] = execution_config_fingerprint
+                video_features["filename"] = video_path.name
+                video_features["source_url"] = row.get("source_url", "")
+                video_features["storage_path"] = str(video_path)
+                video_features["ingestion_status"] = row.get("status", "")
+                video_features = add_manifest_governance_columns(video_features, row)
+                write_dataframe_atomic(video_features, static_part_path, index=False)
+                static_to_compute += 1
+            except Exception as exc:
+                logger.exception("Failed to aggregate static features for %s: %s", video_path, exc)
+                continue
+        if not temporal_current:
+            try:
+                temporal_features = aggregate_region_temporal_features(
+                    frame_features, groups=groups, min_points=temporal_min_points
+                ).copy()
+                temporal_features["video_id"] = video_id
+                temporal_features["feature_config_fingerprint"] = feature_config_fingerprint
+                temporal_features["execution_config_fingerprint"] = execution_config_fingerprint
+                temporal_features["filename"] = video_path.name
+                temporal_features["source_url"] = row.get("source_url", "")
+                temporal_features["storage_path"] = str(video_path)
+                temporal_features["ingestion_status"] = row.get("status", "")
+                temporal_features = add_manifest_governance_columns(temporal_features, row)
+                write_dataframe_atomic(temporal_features, temporal_part_path, index=False)
+                temporal_to_compute += 1
+            except Exception as exc:
+                logger.exception("Failed to aggregate temporal features for %s: %s", video_path, exc)
+                continue
+        static_part_paths.append(static_part_path)
+        temporal_part_paths.append(temporal_part_path)
 
-        temporal_features = aggregate_region_temporal_features(
-            frame_features,
-            groups=groups,
-            min_points=temporal_min_points,
-        )
-        if not temporal_features.empty:
-            temporal_features = temporal_features.copy()
-            temporal_features["feature_config_fingerprint"] = feature_config_fingerprint
-            temporal_features["execution_config_fingerprint"] = execution_config_fingerprint
-            temporal_features["filename"] = video_path.name
-            temporal_features["source_url"] = row.get("source_url", "")
-            temporal_features["storage_path"] = str(video_path)
-            temporal_features["ingestion_status"] = row.get("status", "")
-            temporal_features = add_manifest_governance_columns(temporal_features, row)
-            temporal_rows.extend(temporal_features.to_dict(orient="records"))
-
-    silver_video_features = pd.DataFrame(rows)
-    silver_saved_path = write_dataframe(silver_video_features, silver_output_path, index=False)
-    logger.info("Saved Silver video features with %s rows to %s", len(silver_video_features), silver_saved_path)
-
-    silver_temporal_features = pd.DataFrame(temporal_rows)
-    temporal_saved_path = write_dataframe(silver_temporal_features, silver_temporal_features_path(silver_dir), index=False)
-    logger.info("Saved Silver temporal features with %s rows to %s", len(silver_temporal_features), temporal_saved_path)
-
-    gold_region_dataset = merge_static_temporal_region_features(silver_video_features, silver_temporal_features)
-    gold_region_dataset = ensure_gold_governance_columns(gold_region_dataset)
-    if not gold_region_dataset.empty:
-        gold_region_dataset["target_label"] = gold_region_dataset["label"]
-        gold_region_dataset["quality_flag"] = gold_region_dataset.apply(
-            lambda row: _quality_flag(row, missing_feature_threshold=missing_feature_threshold), axis=1
-        )
-        gold_region_dataset["is_trainable"] = (
-            gold_region_dataset["target_label"].isin(["Real", "Fake"])
-            & (gold_region_dataset["n_frames"] > 0)
-            & (gold_region_dataset["metadata_rows_used"] > 0)
-            & (gold_region_dataset["missing_feature_ratio"] <= missing_feature_threshold)
-            & (gold_region_dataset["quality_flag"] == "ok")
-        )
-        gold_region_dataset["dataset_split"] = assign_dataset_splits(
-            gold_region_dataset,
-            train_ratio=train_ratio,
-            validation_ratio=validation_ratio,
-        )
-        gold_region_dataset["pipeline_version"] = gold_region_dataset.get("pipeline_version", PIPELINE_VERSION)
-    regional_saved_path = write_dataframe(gold_region_dataset, gold_video_region_dataset_path(gold_dir), index=False)
-    logger.info("Saved Gold video-region dataset with %s rows to %s", len(gold_region_dataset), regional_saved_path)
-
-    gold_dataset = build_video_level_gold_dataset(
-        gold_region_dataset,
-        train_ratio=train_ratio,
-        validation_ratio=validation_ratio,
-        missing_feature_threshold=missing_feature_threshold,
+    logger.info(
+        "Per-video aggregation: %s static and %s temporal artifacts computed; durable checkpoints are retained.",
+        static_to_compute, temporal_to_compute,
     )
-    saved_path = write_dataframe(gold_dataset, output_path, index=False)
-    logger.info("Saved Gold training dataset with %s rows to %s", len(gold_dataset), saved_path)
-    return gold_dataset
+    silver_rows = _materialize_feature_parts(static_part_paths, silver_output_path)
+    logger.info("Saved Silver video features with %s rows to %s", silver_rows, silver_output_path)
+    temporal_path = silver_temporal_features_path(silver_dir)
+    import pyarrow.parquet as pq
+
+    selected_temporal = _selected_temporal_columns(
+        pq.read_schema(static_part_paths[0]).names,
+        pq.read_schema(temporal_part_paths[0]).names,
+    )
+    temporal_rows = _materialize_feature_parts(temporal_part_paths, temporal_path, columns=selected_temporal)
+    logger.info("Saved Silver temporal features with %s rows to %s", temporal_rows, temporal_path)
+
+    selected_static = _selected_static_columns(pq.read_schema(static_part_paths[0]))
+    regional_parts = []
+    training_parts = []
+    for index, (static_path, temporal_part_path) in enumerate(zip(static_part_paths, temporal_part_paths), 1):
+        regional_part = Path(gold_dir) / "by_video_region" / static_path.name
+        training_part = Path(gold_dir) / "by_video_training" / static_path.name
+        parts_current = regional_part.exists() and training_part.exists()
+        if parts_current:
+            try:
+                version = pd.read_parquet(regional_part, columns=["gold_schema_version"])["gold_schema_version"]
+                parts_current = (
+                    version.eq(GOLD_SCHEMA_VERSION).all()
+                    and min(regional_part.stat().st_mtime_ns, training_part.stat().st_mtime_ns)
+                    >= max(static_path.stat().st_mtime_ns, temporal_part_path.stat().st_mtime_ns)
+                )
+            except (OSError, ValueError, KeyError):
+                parts_current = False
+        if not parts_current:
+            static_features = pd.read_parquet(static_path, columns=selected_static)
+            temporal_features = pd.read_parquet(temporal_part_path, columns=selected_temporal)
+            static_features, temporal_features = _select_gold_signals(static_features, temporal_features)
+            regional = merge_static_temporal_region_features(static_features, temporal_features)
+            regional = ensure_gold_governance_columns(regional)
+            if not regional.empty:
+                regional["target_label"] = regional["label"]
+                regional["quality_flag"] = regional.apply(
+                    lambda row: _quality_flag(row, missing_feature_threshold=missing_feature_threshold), axis=1
+                )
+                regional["is_trainable"] = (
+                    regional["target_label"].isin(["Real", "Fake"])
+                    & (regional["n_frames"] > 0)
+                    & (regional["metadata_rows_used"] > 0)
+                    & (regional["missing_feature_ratio"] <= missing_feature_threshold)
+                    & (regional["quality_flag"] == "ok")
+                )
+                if "df26_allowed_for_training" in regional:
+                    eligible = regional["df26_allowed_for_training"].fillna(False).astype(str).str.lower().isin({"true", "1"})
+                    regional["is_trainable"] &= eligible
+                regional["dataset_split"] = assign_dataset_splits(
+                    regional, train_ratio=train_ratio, validation_ratio=validation_ratio
+                )
+                regional["pipeline_version"] = regional.get("pipeline_version", PIPELINE_VERSION)
+            regional["gold_schema_version"] = GOLD_SCHEMA_VERSION
+            training = regional.loc[regional["is_trainable"].fillna(False)].copy()
+            write_dataframe_atomic(regional, regional_part, index=False)
+            write_dataframe_atomic(training, training_part, index=False)
+        regional_parts.append(regional_part)
+        training_parts.append(training_part)
+        if index % 100 == 0:
+            logger.info("Gold per-video checkpoints: %s/%s", index, len(static_part_paths))
+
+    regional_path = gold_video_region_dataset_path(gold_dir)
+    regional_rows = _materialize_feature_parts(regional_parts, regional_path)
+    logger.info("Saved Gold video-region dataset with %s rows to %s", regional_rows, regional_path)
+    training_rows = _materialize_feature_parts(training_parts, output_path)
+    logger.info("Saved Gold training dataset with %s rows to %s", training_rows, output_path)
+    return pd.read_parquet(output_path, columns=["video_id", "region", "target_label", "dataset_split", "is_trainable"])
 
 
 def merge_static_temporal_region_features(
@@ -499,9 +705,8 @@ def build_video_level_gold_dataset(
             row[f"{prefix}__track_count"] = (
                 int(region_group["track_id"].dropna().astype(str).nunique()) if "track_id" in region_group else 0
             )
-            for feature in feature_cols:
-                values = pd.to_numeric(region_group[feature], errors="coerce")
-                row[f"{prefix}__{feature}"] = float(values.mean()) if values.notna().any() else float("nan")
+            means = region_group[feature_cols].mean(numeric_only=True)
+            row.update({f"{prefix}__{feature}": float(means.get(feature, float("nan"))) for feature in feature_cols})
 
         numeric_features = {
             key: value

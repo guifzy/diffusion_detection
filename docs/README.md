@@ -115,7 +115,7 @@ Contratos atuais:
 | `video_features` | Silver | uma linha por vídeo e região | Agregações por vídeo/região |
 | `temporal_features` | Silver | uma linha por vídeo, região e track | Derivadas e resumos temporais dos sinais |
 | `gold_video_region_dataset` | Gold | uma linha por vídeo e região | Dataset para EDA e ablação regional |
-| `gold_training_dataset` | Gold | uma linha por vídeo | Dataset final para treino e serving |
+| `gold_training_dataset` | Gold | uma linha por vídeo e região apta | Treino regional com avaliação agrupada por vídeo |
 | `prediction_payload` | Serving | uma resposta por vídeo | Contrato futuro da API |
 
 ### CSV De Entrada Bronze
@@ -293,8 +293,9 @@ data/gold/gold_training_dataset.parquet
 
 `gold_video_region_dataset.parquet` mantém o grão vídeo/região e deve ser usado
 para EDA, diagnóstico e ablação regional. `gold_training_dataset.parquet`
-consolida as regiões por `region_type` e possui uma linha por vídeo, sendo o
-artefato recomendado para treino e serving.
+mantém `region` e `region_type` como colunas e contém somente linhas aptas para
+treino. Os splits são atribuídos por `video_id`; a avaliação deve agrupar as
+predições regionais no nível do vídeo.
 
 Campos de governança:
 

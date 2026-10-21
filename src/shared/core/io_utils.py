@@ -5,8 +5,6 @@ import math
 import json
 import os
 import uuid
-import os
-import uuid
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -32,17 +30,6 @@ def write_dataframe(df, output_path: str | Path, index: bool = False) -> Path:
 
     df.to_csv(path.with_suffix(".csv"), index=index)
     return path.with_suffix(".csv")
-
-
-def write_dataframe_atomic(df, output_path: str | Path, index: bool = False) -> Path:
-    """Write a table to a temporary sibling file, then atomically publish it."""
-    path = Path(output_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp{path.suffix}")
-    saved = write_dataframe(df, temporary, index=index)
-    target = path if saved.suffix == path.suffix else path.with_suffix(saved.suffix)
-    os.replace(saved, target)
-    return target
 
 
 def write_dataframe_atomic(df, output_path: str | Path, index: bool = False) -> Path:

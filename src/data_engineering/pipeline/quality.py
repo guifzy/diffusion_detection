@@ -3,8 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
+import pyarrow.parquet as pq
 
 from src.shared.contracts import summarize_validation_results, validate_dataframe_contract, validate_table_contract
+from src.shared.contracts.schemas import CONTRACTS
 from src.shared.core.io_utils import read_dataframe, write_dataframe, write_json
 from src.shared.core.paths import (
     BRONZE_MANIFEST_PATH,
@@ -22,19 +24,22 @@ from src.shared.core.paths import (
 from src.shared.core.version import PIPELINE_VERSION
 
 
-def _read_optional_table(path: str | Path) -> pd.DataFrame:
+def _read_optional_table(path: str | Path, columns: set[str] | None = None) -> pd.DataFrame:
     path = Path(path)
     try:
+        if columns is not None and path.suffix == ".parquet" and path.exists():
+            available = set(pq.read_schema(path).names)
+            return pd.read_parquet(path, columns=sorted(columns & available))
         return read_dataframe(path)
     except (FileNotFoundError, ValueError, ImportError):
         return pd.DataFrame()
 
 
-def _read_many_tables(paths: list[Path]) -> pd.DataFrame:
+def _read_many_tables(paths: list[Path], columns: set[str] | None = None) -> pd.DataFrame:
     frames = []
     for path in paths:
         try:
-            frames.append(read_dataframe(path))
+            frames.append(_read_optional_table(path, columns))
         except (FileNotFoundError, ValueError, ImportError):
             continue
     return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
@@ -48,6 +53,15 @@ def _current_version_only(df: pd.DataFrame) -> pd.DataFrame:
     return df[df["pipeline_version"].astype(str) == str(PIPELINE_VERSION)].copy()
 
 
+def _control_columns(contract_name: str) -> set[str]:
+    contract = CONTRACTS[contract_name]
+    return set(contract.required_columns) | set(contract.accepted_values or {}) | {
+        "pipeline_version", "video_id", "frame_id", "target_label", "dataset_split",
+        "quality_flag", "is_trainable", "missing_feature_ratio",
+        "temporal_missing_feature_ratio", "region_type", "source",
+    }
+
+
 def collect_pipeline_tables(
     manifest_path: str | Path = BRONZE_MANIFEST_PATH,
     silver_dir: str | Path = SILVER_DIR,
@@ -55,10 +69,12 @@ def collect_pipeline_tables(
 ) -> dict[str, tuple[pd.DataFrame, str]]:
     silver_dir = Path(silver_dir)
     frame_metadata = _read_many_tables(
-        sorted((silver_dir / "face_metadata").glob("*.parquet")) + sorted((silver_dir / "face_metadata").glob("*.csv"))
+        sorted((silver_dir / "face_metadata").glob("*.parquet")) + sorted((silver_dir / "face_metadata").glob("*.csv")),
+        _control_columns("frame_metadata"),
     )
     frame_features = _read_many_tables(
-        sorted((silver_dir / "frame_features").glob("*.parquet")) + sorted((silver_dir / "frame_features").glob("*.csv"))
+        sorted((silver_dir / "frame_features").glob("*.parquet")) + sorted((silver_dir / "frame_features").glob("*.csv")),
+        _control_columns("frame_features"),
     )
     frame_metadata = _current_version_only(frame_metadata)
     frame_features = _current_version_only(frame_features)
@@ -66,17 +82,17 @@ def collect_pipeline_tables(
         "bronze_manifest": (_read_optional_table(manifest_path), str(manifest_path)),
         "frame_metadata": (frame_metadata, str(silver_dir / "face_metadata")),
         "frame_features": (frame_features, str(silver_dir / "frame_features")),
-        "video_features": (_read_optional_table(silver_video_features_path(silver_dir)), str(silver_video_features_path(silver_dir))),
+        "video_features": (_read_optional_table(silver_video_features_path(silver_dir), _control_columns("video_features")), str(silver_video_features_path(silver_dir))),
         "temporal_features": (
-            _read_optional_table(silver_temporal_features_path(silver_dir)),
+            _read_optional_table(silver_temporal_features_path(silver_dir), _control_columns("temporal_features")),
             str(silver_temporal_features_path(silver_dir)),
         ),
         "gold_video_region_dataset": (
-            _read_optional_table(gold_video_region_dataset_path(gold_dir)),
+            _read_optional_table(gold_video_region_dataset_path(gold_dir), _control_columns("gold_video_region_dataset")),
             str(gold_video_region_dataset_path(gold_dir)),
         ),
         "gold_training_dataset": (
-            _read_optional_table(gold_training_dataset_path(gold_dir)),
+            _read_optional_table(gold_training_dataset_path(gold_dir), _control_columns("gold_training_dataset")),
             str(gold_training_dataset_path(gold_dir)),
         ),
     }
@@ -109,7 +125,10 @@ def bronze_quality(manifest_path: str | Path = BRONZE_MANIFEST_PATH) -> dict:
 
 def silver_metadata_quality(metadata_dir: str | Path = METADATA_DIR, silver_dir: str | Path = SILVER_DIR) -> dict:
     face_metadata_dir = Path(silver_dir) / "face_metadata"
-    tables = _read_many_tables(sorted(face_metadata_dir.glob("*.parquet")) + sorted(face_metadata_dir.glob("*.csv")))
+    tables = _read_many_tables(
+        sorted(face_metadata_dir.glob("*.parquet")) + sorted(face_metadata_dir.glob("*.csv")),
+        _control_columns("frame_metadata"),
+    )
     json_count = len(list(Path(metadata_dir).glob("*_meta.json")))
 
     if tables.empty:
@@ -156,12 +175,13 @@ def silver_metadata_quality(metadata_dir: str | Path = METADATA_DIR, silver_dir:
 def silver_features_quality(silver_dir: str | Path = SILVER_DIR) -> dict:
     silver_dir = Path(silver_dir)
     frame_tables = _read_many_tables(
-        sorted((silver_dir / "frame_features").glob("*.parquet")) + sorted((silver_dir / "frame_features").glob("*.csv"))
+        sorted((silver_dir / "frame_features").glob("*.parquet")) + sorted((silver_dir / "frame_features").glob("*.csv")),
+        _control_columns("frame_features"),
     )
     frame_tables = _current_version_only(frame_tables)
-    video_features = _read_optional_table(silver_video_features_path(silver_dir))
+    video_features = _read_optional_table(silver_video_features_path(silver_dir), _control_columns("video_features"))
     video_features = _current_version_only(video_features)
-    temporal_features = _read_optional_table(silver_temporal_features_path(silver_dir))
+    temporal_features = _read_optional_table(silver_temporal_features_path(silver_dir), _control_columns("temporal_features"))
     temporal_features = _current_version_only(temporal_features)
 
     avg_missing = (
@@ -191,8 +211,8 @@ def silver_features_quality(silver_dir: str | Path = SILVER_DIR) -> dict:
 
 
 def gold_quality(gold_dir: str | Path = GOLD_DIR) -> dict:
-    gold = _read_optional_table(gold_training_dataset_path(gold_dir))
-    gold_region = _read_optional_table(gold_video_region_dataset_path(gold_dir))
+    gold = _read_optional_table(gold_training_dataset_path(gold_dir), _control_columns("gold_training_dataset"))
+    gold_region = _read_optional_table(gold_video_region_dataset_path(gold_dir), _control_columns("gold_video_region_dataset"))
     if gold.empty:
         return {
             "rows": 0,
@@ -209,10 +229,13 @@ def gold_quality(gold_dir: str | Path = GOLD_DIR) -> dict:
     quality_flags = gold["quality_flag"].fillna("").value_counts().to_dict() if "quality_flag" in gold else {}
     return {
         "rows": int(len(gold)),
+        "videos": int(gold["video_id"].nunique()) if "video_id" in gold else 0,
         "region_rows": int(len(gold_region)),
         "trainable_rows": int(gold["is_trainable"].fillna(False).astype(bool).sum()) if "is_trainable" in gold else 0,
-        "real_count": int((labels == "Real").sum()),
-        "fake_count": int((labels == "Fake").sum()),
+        "trainable_videos": int(gold.loc[gold["is_trainable"].fillna(False).astype(bool), "video_id"].nunique())
+        if {"is_trainable", "video_id"} <= set(gold.columns) else 0,
+        "real_count": int(gold.loc[labels == "Real", "video_id"].nunique()) if "video_id" in gold else 0,
+        "fake_count": int(gold.loc[labels == "Fake", "video_id"].nunique()) if "video_id" in gold else 0,
         "quality_flag_distribution": {str(key): int(value) for key, value in quality_flags.items()},
         "split_distribution": {str(key): int(value) for key, value in splits.items()},
     }
@@ -230,7 +253,7 @@ def validate_pipeline_assets(
         (Path(silver_dir) / "face_metadata").glob("*.csv")
     )
     if face_tables:
-        face_metadata = _read_many_tables(face_tables)
+        face_metadata = _read_many_tables(face_tables, _control_columns("frame_metadata"))
         face_metadata = _current_version_only(face_metadata)
         results.append(validate_dataframe_contract(face_metadata, "frame_metadata", Path(silver_dir) / "face_metadata"))
 
@@ -238,7 +261,7 @@ def validate_pipeline_assets(
         (Path(silver_dir) / "frame_features").glob("*.csv")
     )
     if frame_tables:
-        frame_features = _read_many_tables(frame_tables)
+        frame_features = _read_many_tables(frame_tables, _control_columns("frame_features"))
         frame_features = _current_version_only(frame_features)
         results.append(validate_dataframe_contract(frame_features, "frame_features", Path(silver_dir) / "frame_features"))
 

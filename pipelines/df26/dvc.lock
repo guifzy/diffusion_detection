@@ -1,7 +1,7 @@
 schema: '2.0'
 stages:
   df26_download:
-    cmd: python -m src.data_engineering.ingestion.df26 download --repo-id 
+    cmd: python -m src.data_engineering.ingestion.df26 download --repo-id
       DF26/DF26 --output-dir data/external/df26
     deps:
     - path: src/data_engineering/ingestion/df26.py
@@ -10,8 +10,8 @@ stages:
       size: 19509
     - path: src/shared/core/paths.py
       hash: md5
-      md5: 11013a905428d2ab1511c4a1cd366179
-      size: 4503
+      md5: 8b74ed7b74f58f7dc4faa07aa3907165
+      size: 5049
     outs:
     - path: data/external/df26
       hash: md5
@@ -19,9 +19,9 @@ stages:
       size: 3413782235
       nfiles: 5393
   df26_prepare_manifest:
-    cmd: python -m src.data_engineering.ingestion.df26 manifest --dataset-dir 
+    cmd: python -m src.data_engineering.ingestion.df26 manifest --dataset-dir
       data/external/df26 --output data/bronze/manifests/bronze_manifest_df26.csv
-      --splits-output data/bronze/manifests/df26_logos_splits.csv --repo-id 
+      --splits-output data/bronze/manifests/df26_logos_splits.csv --repo-id
       DF26/DF26 --limit 0
     deps:
     - path: data/external/df26/metadata/videos.csv
@@ -34,30 +34,30 @@ stages:
       size: 19509
     - path: src/shared/core/paths.py
       hash: md5
-      md5: 11013a905428d2ab1511c4a1cd366179
-      size: 4503
+      md5: 8b74ed7b74f58f7dc4faa07aa3907165
+      size: 5049
     outs:
     - path: data/bronze/manifests/bronze_manifest_df26.csv
       hash: md5
-      md5: 1aeb0553ea2b8ce32f8e99839682baf4
+      md5: 0174aef41311c13c4e00b465ffd03117
       size: 1696814
     - path: data/bronze/manifests/df26_logos_splits.csv
       hash: md5
       md5: 8459b2e12ba906b44abfe761cb47d369
       size: 2389469
   df26_build_silver_metadata:
-    cmd: python -m src.data_engineering.pipeline preprocess --manifest 
-      data/bronze/manifests/bronze_manifest_df26.csv --videos-dir 
-      data/external/df26 --metadata-dir data/df26/silver/face_metadata_json 
-      --max-frames 25 --sample-fps 5.0 --detect-every 1 --face-detector-model 
-      models/face_detector.task --face-model 
+    cmd: python -m src.data_engineering.pipeline preprocess --manifest
+      data/bronze/manifests/bronze_manifest_df26.csv --videos-dir
+      data/external/df26 --metadata-dir data/df26/silver/face_metadata_json
+      --max-frames 25 --sample-fps 5.0 --detect-every 1 --face-detector-model
+      models/face_detector.task --face-model
       experimentos/grupo_b/data/extracted/face_landmarker.task --segmenter-model
       models/image_segmenter.task --max-faces 10 --face-detection-confidence 0.3
       --face-landmark-confidence 0.3
     deps:
     - path: data/bronze/manifests/bronze_manifest_df26.csv
       hash: md5
-      md5: 1aeb0553ea2b8ce32f8e99839682baf4
+      md5: 0174aef41311c13c4e00b465ffd03117
       size: 1696814
     - path: data/external/df26
       hash: md5
@@ -66,9 +66,9 @@ stages:
       nfiles: 5393
     - path: src
       hash: md5
-      md5: 84b36a57ec4825cbc29fe3e56875a6d2.dir
-      size: 596192
-      nfiles: 104
+      md5: b72a0dcd126de43e9e6f65efffccecf6.dir
+      size: 680363
+      nfiles: 110
     outs:
     - path: data/df26/silver/face_metadata
       hash: md5
@@ -80,3 +80,118 @@ stages:
       md5: 0b1760e7dccd69e76f844e1ca1c53bc1.dir
       size: 9671411066
       nfiles: 2691
+  df26_build_gold_dataset:
+    cmd: python -m src.data_engineering.pipeline gold --manifest
+      data/bronze/manifests/bronze_manifest_df26.csv --videos-dir
+      data/external/df26 --metadata-dir data/df26/silver/face_metadata_json
+      --silver-dir data/df26/silver --gold-dir data/df26/gold --groups abcde
+      --max-frames 25 --sample-fps 5.0 --temporal-min-points 3
+      --generate-missing-metadata true --overwrite-metadata false
+      --face-detector-model models/face_detector.task --face-model
+      experimentos/grupo_b/data/extracted/face_landmarker.task --segmenter-model
+      models/image_segmenter.task --max-faces 10 --face-detection-confidence 0.3
+      --face-landmark-confidence 0.3 --feature-workers 2
+      --opencv-threads-per-worker 1 --resume-feature-extraction true
+    deps:
+    - path: data/bronze/manifests/bronze_manifest_df26.csv
+      hash: md5
+      md5: 0174aef41311c13c4e00b465ffd03117
+      size: 1696814
+    - path: data/df26/silver/face_metadata
+      hash: md5
+      md5: e716aba8af90add74cf4487d11a6f0cd.dir
+      size: 56913762
+      nfiles: 2691
+    - path: data/df26/silver/face_metadata_json
+      hash: md5
+      md5: 0b1760e7dccd69e76f844e1ca1c53bc1.dir
+      size: 9671411066
+      nfiles: 2691
+    - path: data/external/df26
+      hash: md5
+      md5: d67feba727d059475d9719c876739c6a.dir
+      size: 3413782235
+      nfiles: 5393
+    - path: src
+      hash: md5
+      md5: c2a9273199a6cd01c35a79173d32d28c.dir
+      size: 700124
+      nfiles: 111
+    outs:
+    - path: data/df26/gold/gold_training_dataset.parquet
+      hash: md5
+      md5: 7596ef3f61618009e42d320248bc3d6c
+      size: 52726835
+    - path: data/df26/gold/gold_video_region_dataset.parquet
+      hash: md5
+      md5: a345d6a1d630aa640a3b94b320dcff66
+      size: 75986038
+    - path: data/df26/silver/frame_features
+      hash: md5
+      md5: 412c001cc8078fd01d81240ea092b11b.dir
+      size: 5797713644
+      nfiles: 2691
+    - path: data/df26/silver/temporal_features
+      hash: md5
+      md5: fcadee7205f7bae7e0be7849a951a9b5.dir
+      size: 31986047336
+      nfiles: 2709
+    - path: data/df26/silver/video_features
+      hash: md5
+      md5: f1c7cf4a4e9ac2ae1db3ca2de4d7c020.dir
+      size: 10476082063
+      nfiles: 2873
+  df26_validate_data_contracts:
+    cmd: python -m src.data_engineering.pipeline validate --report
+      data/reports/pipeline_latest_df26.json --manifest
+      data/bronze/manifests/bronze_manifest_df26.csv --metadata-dir
+      data/df26/silver/face_metadata_json --silver-dir data/df26/silver
+      --gold-dir data/df26/gold --with-gx --fail-on-error
+    deps:
+    - path: data/bronze/manifests/bronze_manifest_df26.csv
+      hash: md5
+      md5: 0174aef41311c13c4e00b465ffd03117
+      size: 1696814
+    - path: data/df26/gold/gold_training_dataset.parquet
+      hash: md5
+      md5: 7596ef3f61618009e42d320248bc3d6c
+      size: 52726835
+    - path: data/df26/gold/gold_video_region_dataset.parquet
+      hash: md5
+      md5: a345d6a1d630aa640a3b94b320dcff66
+      size: 75986038
+    - path: data/df26/silver/face_metadata
+      hash: md5
+      md5: e716aba8af90add74cf4487d11a6f0cd.dir
+      size: 56913762
+      nfiles: 2691
+    - path: data/df26/silver/face_metadata_json
+      hash: md5
+      md5: 0b1760e7dccd69e76f844e1ca1c53bc1.dir
+      size: 9671411066
+      nfiles: 2691
+    - path: data/df26/silver/frame_features
+      hash: md5
+      md5: 412c001cc8078fd01d81240ea092b11b.dir
+      size: 5797713644
+      nfiles: 2691
+    - path: data/df26/silver/temporal_features
+      hash: md5
+      md5: fcadee7205f7bae7e0be7849a951a9b5.dir
+      size: 31986047336
+      nfiles: 2709
+    - path: data/df26/silver/video_features
+      hash: md5
+      md5: f1c7cf4a4e9ac2ae1db3ca2de4d7c020.dir
+      size: 10476082063
+      nfiles: 2873
+    - path: src
+      hash: md5
+      md5: c2a9273199a6cd01c35a79173d32d28c.dir
+      size: 700124
+      nfiles: 111
+    outs:
+    - path: data/reports/pipeline_latest_df26.json
+      hash: md5
+      md5: a65fc1be61d0a9a97e9a592843960ad9
+      size: 37525

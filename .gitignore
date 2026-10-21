@@ -38,3 +38,12 @@ experimentos/grupo_a/__pycache__/experimentos_a.cpython-312.pyc
 .agents/
 
 *.docx
+
+docs/apresentacao_parcial/
+!docs/apresentacao_parcial/README.md
+!docs/apresentacao_parcial/update_partial_presentation.py
+!docs/apresentacao_parcial/requirements.txt
+!docs/apresentacao_parcial/falas.json
+!docs/apresentacao_parcial/gerar_roteiro.py
+
+**/.ipynb_checkpoints/

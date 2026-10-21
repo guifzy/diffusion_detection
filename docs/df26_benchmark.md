@@ -116,7 +116,27 @@ Artefatos esperados:
 | Silver video | `data/df26/silver/video_features/video_features.parquet` |
 | Silver temporal | `data/df26/silver/temporal_features/temporal_features.parquet` |
 | Gold regional | `data/df26/gold/gold_video_region_dataset.parquet` |
-| Gold treino | `data/df26/gold/gold_training_dataset.parquet` |
+| Gold treino | `data/df26/gold/gold_training_dataset.parquet` (video-regiao, somente linhas aptas) |
+
+A Gold regional mantém `region` e `region_type` em colunas e uma linha por
+vídeo/região. A Gold de treino seleciona as linhas aptas e preserva o mesmo
+grão. O catálogo completo de sinais permanece nos checkpoints Silver. Na
+Gold, cada descritor espacial de base é representado por sua média entre
+frames; quando o descritor possui série temporal, são mantidos os desvios
+padrão das derivadas primeira e segunda. Os contrastes derivados e outras
+estatísticas continuam disponíveis em Silver para futuras ablações. A seleção
+é fixa, independente dos rótulos, e não constitui seleção por desempenho.
+
+O Parquet temporal Silver consolidado publica essa projeção temporal compacta
+junto com colunas de identificação e qualidade. As métricas temporais
+completas continuam em `silver/temporal_features/by_video/` para auditoria e
+futuras ablações.
+
+Ao treinar com linhas regionais, o particionamento deve ser feito por
+`video_id`, e as probabilidades das regiões do mesmo vídeo devem ser
+agregadas antes do cálculo de AUROC, precisão, revocação ou outras métricas
+de classificação por vídeo. Vídeos comerciais permanecem na Gold regional
+para auditoria, mas não recebem `is_trainable=True`.
 
 ## Reprodução com DVC
 

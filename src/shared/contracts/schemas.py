@@ -225,13 +225,13 @@ CONTRACTS = {
     "gold_training_dataset": DataContract(
         name="gold_training_dataset",
         layer="gold",
-        grain="one row per trainable video",
-        required_columns=GOLD_TRAINING_EXTRA_COLUMNS,
+        grain="one row per trainable video and region",
+        required_columns=GOLD_TRAINING_EXTRA_COLUMNS + ("region", "region_type"),
         accepted_values={
             "dataset_split": ("train", "validation", "test", "unassigned"),
             "quality_flag": ("ok", "review", "insufficient_metadata", "missing_label", "feature_failure"),
         },
-        description="ML-ready dataset consumed by model training.",
+        description="Selected spatial and temporal signals by video-region; split is grouped by video_id.",
     ),
     "prediction_payload": DataContract(
         name="prediction_payload",
