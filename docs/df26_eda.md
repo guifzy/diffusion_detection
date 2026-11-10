@@ -1,11 +1,20 @@
 # Análise exploratória DF26
 
+A evolucao metodologica esta descrita no
+[plano de robustez da EDA e temporalidade](plano_robustez_eda_temporalidade.md).
+Esse plano distingue o comportamento atual das politicas ainda propostas.
+
+O notebook integrado esta em [eda/df26_eda.ipynb](../eda/df26_eda.ipynb).
+A reproducao da candidata robusta e da comparacao interna e descrita em
+[eda/README.md](../eda/README.md). Os relatorios historicos abaixo permanecem
+preservados e nao devem ser confundidos com os novos resultados internos.
+
 ## Execução
 
 Após `dvc repro pipelines/df26/dvc.yaml:df26_validate_data_contracts` terminar:
 
 ```bash
-python -m src.analysis.df26_eda \
+python -m eda.df26_eda \
   --gold data/df26/gold/gold_video_region_dataset.parquet \
   --splits data/bronze/manifests/df26_logos_splits.csv \
   --output data/reports/df26_eda
@@ -43,7 +52,7 @@ A seleção dos sinais mostrados nas ECDFs é feita na própria EDA e não const
 Para gerar pares real/falso do mesmo `clip_id` e cenário:
 
 ```bash
-python -m src.analysis.forensic_panels \
+python -m eda.forensic_panels \
   --manifest data/bronze/manifests/bronze_manifest_df26.csv \
   --generator Wan_2.2 --limit 3 \
   --output data/reports/df26_eda/forensic_pair.png
@@ -56,7 +65,7 @@ Cada par gera um painel completo e figuras individuais por domínio. A padroniza
 ## Apresentação parcial
 
 ```bash
-python -m src.analysis.update_partial_presentation \
+python docs/apresentacao_parcial/update_partial_presentation.py \
   --deck docs/apresentacao_parcial_tcc.pptx \
   --report data/reports/df26_eda
 ```

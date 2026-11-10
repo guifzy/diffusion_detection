@@ -32,7 +32,8 @@ def family(column: str) -> str:
 
 def signal_columns(columns: list[str]) -> tuple[list[str], list[str]]:
     spatial = [name for name in columns if name.startswith(SIGNAL_PREFIXES)]
-    temporal = [name for name in columns if name.startswith("temporal__") and name.endswith(("__d1_std", "__d2_std"))]
+    temporal = [name for name in columns if name.startswith("temporal__") and name.endswith(
+        ("__d1_std", "__d2_std", "__d1_abs_median", "__d2_abs_median"))]
     return spatial, temporal
 
 

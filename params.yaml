@@ -23,6 +23,17 @@ pipeline:
   opencv_threads_per_worker: 1
   resume_feature_extraction: true
 
+robust:
+  max_frames: 25
+  sample_fps: 5.0
+  min_support: 6
+  gap_factor: 1.5
+  min_coverage: 0.6
+  inner_folds: 3
+  bootstrap_repeats: 500
+  seed: 26
+  clip: 10.0
+
 df26:
   repo_id: DF26/DF26
   dataset_dir: data/external/df26

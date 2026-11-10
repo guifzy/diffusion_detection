@@ -1,0 +1,186 @@
+schema: '2.0'
+stages:
+  build_candidate:
+    cmd: python -m src.data_engineering.datasets.robust
+    deps:
+    - path: data/df26/gold/gold_video_region_dataset.parquet
+      hash: md5
+      md5: a345d6a1d630aa640a3b94b320dcff66
+      size: 75986038
+    - path: data/df26/silver/frame_features
+      hash: md5
+      md5: 412c001cc8078fd01d81240ea092b11b.dir
+      size: 5797713644
+      nfiles: 2691
+    - path: src/config.py
+      hash: md5
+      md5: c0827227603b19cb9d6c91cae242be13
+      size: 1865
+    - path: src/data_engineering/datasets/gold.py
+      hash: md5
+      md5: 357e392e4c8fd2505f8da422d0af3c97
+      size: 37633
+    - path: src/data_engineering/datasets/robust.py
+      hash: md5
+      md5: 42239dbb09fea5499cf1029596198da5
+      size: 16488
+    - path: src/shared/core/io_utils.py
+      hash: md5
+      md5: fc24dff6fb7f35b13022d86b9f9cc629
+      size: 3050
+    - path: src/shared/features/robust_temporal.py
+      hash: md5
+      md5: 051dd9d6d8a69811147f309465b81013
+      size: 2530
+    - path: src/shared/video.py
+      hash: md5
+      md5: 377fb9291e201c20d0ba2137af28243c
+      size: 8690
+    params:
+      params.yaml:
+        robust.gap_factor: 1.5
+        robust.max_frames: 25
+        robust.min_support: 6
+        robust.sample_fps: 5.0
+    outs:
+    - path: data/df26/robust_v1/gold_spatial_median.parquet
+      hash: md5
+      md5: 97dd4969d8a1cd5dab51ecd2c8df3d5f
+      size: 49656417
+    - path: data/df26/robust_v1/gold_temporal_std.parquet
+      hash: md5
+      md5: dc3b7e2877c08231d35c0048af5c60ec
+      size: 68871019
+    - path: data/df26/robust_v1/gold_training_dataset.parquet
+      hash: md5
+      md5: 89208fa6dbb140861eff5c284c6438cd
+      size: 67276009
+    - path: data/df26/robust_v1/gold_video_region_dataset.parquet
+      hash: md5
+      md5: 61eed65b69bc481d427a4a87a5b00ac8
+      size: 93162955
+    - path: data/df26/robust_v1/input_inventory.parquet
+      hash: md5
+      md5: f07531974233d2bb0cbc8a01c5cc849a
+      size: 250696
+    - path: data/df26/robust_v1/outlier_flags.parquet
+      hash: md5
+      md5: 864f83d6a6edaa421a32eeae6e16513c
+      size: 38997074
+    - path: data/df26/robust_v1/signal_audit.parquet
+      hash: md5
+      md5: 5ed1810834929fe7f7d12dafbf73d39d
+      size: 5593408
+    - path: data/df26/robust_v1/summary.json
+      hash: md5
+      md5: eef678b0ee17e5ac62122479935664ae
+      size: 1117
+    - path: data/df26/robust_v1/temporal_support.parquet
+      hash: md5
+      md5: 42b49df3a3cfbdf6efa926a01fb535c9
+      size: 12777565
+  validate_candidate:
+    cmd: python -m src.data_engineering.datasets.robust_validation
+    deps:
+    - path: data/df26/robust_v1/gold_training_dataset.parquet
+      hash: md5
+      md5: 89208fa6dbb140861eff5c284c6438cd
+      size: 67276009
+    - path: data/df26/robust_v1/gold_video_region_dataset.parquet
+      hash: md5
+      md5: 61eed65b69bc481d427a4a87a5b00ac8
+      size: 93162955
+    - path: data/df26/robust_v1/signal_audit.parquet
+      hash: md5
+      md5: 5ed1810834929fe7f7d12dafbf73d39d
+      size: 5593408
+    - path: data/df26/robust_v1/summary.json
+      hash: md5
+      md5: eef678b0ee17e5ac62122479935664ae
+      size: 1117
+    - path: data/df26/robust_v1/temporal_support.parquet
+      hash: md5
+      md5: 42b49df3a3cfbdf6efa926a01fb535c9
+      size: 12777565
+    - path: src/data_engineering/datasets/robust.py
+      hash: md5
+      md5: 42239dbb09fea5499cf1029596198da5
+      size: 16488
+    - path: src/data_engineering/datasets/robust_validation.py
+      hash: md5
+      md5: 2653b5c70022bc6de6887978e7afa536
+      size: 3913
+    outs:
+    - path: data/reports/df26_robust_validation.json
+      hash: md5
+      md5: 043ab36fcfb31eb9b446faad9ab8d626
+      size: 313
+  internal_validation:
+    cmd: python -m eda.robust_comparison
+    deps:
+    - path: data/df26/gold/gold_video_region_dataset.parquet
+      hash: md5
+      md5: a345d6a1d630aa640a3b94b320dcff66
+      size: 75986038
+    - path: data/df26/robust_v1/gold_spatial_median.parquet
+      hash: md5
+      md5: 97dd4969d8a1cd5dab51ecd2c8df3d5f
+      size: 49656417
+    - path: data/df26/robust_v1/gold_temporal_std.parquet
+      hash: md5
+      md5: dc3b7e2877c08231d35c0048af5c60ec
+      size: 68871019
+    - path: data/df26/robust_v1/gold_video_region_dataset.parquet
+      hash: md5
+      md5: 61eed65b69bc481d427a4a87a5b00ac8
+      size: 93162955
+    - path: data/df26/robust_v1/input_inventory.parquet
+      hash: md5
+      md5: f07531974233d2bb0cbc8a01c5cc849a
+      size: 250696
+    - path: data/df26/silver/frame_features
+      hash: md5
+      md5: 412c001cc8078fd01d81240ea092b11b.dir
+      size: 5797713644
+      nfiles: 2691
+    - path: data/reports/df26_robust_validation.json
+      hash: md5
+      md5: 043ab36fcfb31eb9b446faad9ab8d626
+      size: 313
+    - path: eda/df26_eda.py
+      hash: md5
+      md5: e57e0466ef24225038fd994a8e05d27e
+      size: 23282
+    - path: eda/robust_comparison.py
+      hash: md5
+      md5: b29fb1e3a61e14ccc7a86cf9d6585dfa
+      size: 14408
+    - path: src/ml/preprocessing.py
+      hash: md5
+      md5: 9003c65180373c5aea43c1fc34e71632
+      size: 3538
+    - path: src/shared/core/io_utils.py
+      hash: md5
+      md5: fc24dff6fb7f35b13022d86b9f9cc629
+      size: 3050
+    - path: src/shared/features/robust_temporal.py
+      hash: md5
+      md5: 051dd9d6d8a69811147f309465b81013
+      size: 2530
+    - path: src/shared/video.py
+      hash: md5
+      md5: 377fb9291e201c20d0ba2137af28243c
+      size: 8690
+    params:
+      params.yaml:
+        robust.bootstrap_repeats: 500
+        robust.clip: 10.0
+        robust.inner_folds: 3
+        robust.min_coverage: 0.6
+        robust.seed: 26
+    outs:
+    - path: data/reports/df26_robust_v1
+      hash: md5
+      md5: 88c7228126393fe2fe807bfd9c3414f1.dir
+      size: 344329
+      nfiles: 13

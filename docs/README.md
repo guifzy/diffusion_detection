@@ -2,6 +2,15 @@
 
 Este documento descreve a versão atual e funcional do pipeline de engenharia de dados do projeto. 
 
+O planejamento cientifico da proxima etapa esta em
+[Plano de robustez da EDA e temporalidade](plano_robustez_eda_temporalidade.md),
+com politicas propostas para ausencias, extremos, lags e benchmark DF26.
+O escopo que sera implementado primeiro esta no
+[plano de execucao restrito](plano_execucao_robustez.md), com o impacto de
+cada mudanca no recalculo da Gold e no reaproveitamento da Silver.
+O [relatorio da execucao](relatorio_robustez_df26.md) apresenta a candidata,
+as comparacoes internas e as pendencias para congelar o metodo.
+
 ## Visão Geral
 
 O objetivo da engenharia de dados aqui é transformar vídeos brutos em um dataset confiável para servir o treinamento e inferência do modelo, mantendo rastreabilidade, validação, reprodutibilidade e organização por camadas.

@@ -1,0 +1,79 @@
+stages:
+  build_candidate:
+    wdir: ../..
+    cmd: python -m src.data_engineering.datasets.robust
+    deps:
+      - src/data_engineering/datasets/robust.py
+      - src/data_engineering/datasets/gold.py
+      - src/shared/features/robust_temporal.py
+      - src/shared/video.py
+      - src/config.py
+      - src/shared/core/io_utils.py
+      - data/df26/silver/frame_features
+      - data/df26/gold/gold_video_region_dataset.parquet
+    params:
+      - robust.max_frames
+      - robust.sample_fps
+      - robust.min_support
+      - robust.gap_factor
+    outs:
+      - data/df26/robust_v1/gold_spatial_median.parquet:
+          persist: true
+      - data/df26/robust_v1/gold_temporal_std.parquet:
+          persist: true
+      - data/df26/robust_v1/gold_video_region_dataset.parquet:
+          persist: true
+      - data/df26/robust_v1/gold_training_dataset.parquet:
+          persist: true
+      - data/df26/robust_v1/signal_audit.parquet:
+          persist: true
+      - data/df26/robust_v1/outlier_flags.parquet:
+          persist: true
+      - data/df26/robust_v1/temporal_support.parquet:
+          persist: true
+      - data/df26/robust_v1/input_inventory.parquet:
+          persist: true
+      - data/df26/robust_v1/summary.json:
+          persist: true
+
+  validate_candidate:
+    wdir: ../..
+    cmd: python -m src.data_engineering.datasets.robust_validation
+    deps:
+      - src/data_engineering/datasets/robust_validation.py
+      - src/data_engineering/datasets/robust.py
+      - data/df26/robust_v1/gold_video_region_dataset.parquet
+      - data/df26/robust_v1/gold_training_dataset.parquet
+      - data/df26/robust_v1/signal_audit.parquet
+      - data/df26/robust_v1/temporal_support.parquet
+      - data/df26/robust_v1/summary.json
+    metrics:
+      - data/reports/df26_robust_validation.json:
+          cache: false
+
+  internal_validation:
+    wdir: ../..
+    cmd: python -m eda.robust_comparison
+    deps:
+      - eda/robust_comparison.py
+      - eda/df26_eda.py
+      - src/shared/features/robust_temporal.py
+      - src/shared/video.py
+      - src/ml/preprocessing.py
+      - src/shared/core/io_utils.py
+      - data/df26/robust_v1/gold_spatial_median.parquet
+      - data/df26/robust_v1/gold_temporal_std.parquet
+      - data/df26/robust_v1/gold_video_region_dataset.parquet
+      - data/df26/robust_v1/input_inventory.parquet
+      - data/df26/silver/frame_features
+      - data/df26/gold/gold_video_region_dataset.parquet
+      - data/reports/df26_robust_validation.json
+    params:
+      - robust.min_coverage
+      - robust.inner_folds
+      - robust.bootstrap_repeats
+      - robust.seed
+      - robust.clip
+    outs:
+      - data/reports/df26_robust_v1:
+          persist: true

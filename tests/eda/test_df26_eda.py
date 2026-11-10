@@ -31,6 +31,12 @@ def test_signal_family_and_temporal_columns():
     assert family(temporal[0]) == "sobel"
 
 
+def test_signal_columns_include_robust_temporal_magnitudes():
+    _, temporal = signal_columns(["sobel_face_median", "temporal__sobel_face__d1_abs_median",
+                                  "temporal__sobel_face__d2_abs_median"])
+    assert len(temporal) == 2
+
+
 def _fixture():
     ids = [f"{kind}_{index}" for kind in ("real", "train_fake", "test_fake") for index in range(40)]
     data = pd.DataFrame({"video_id": ids, "region": "fundo", "region_type": "fundo",

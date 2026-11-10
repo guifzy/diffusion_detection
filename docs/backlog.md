@@ -1,5 +1,10 @@
 # Backlog metodologico e tecnico
 
+> Registro historico anterior a consolidacao DF26. As mencoes abaixo a Gold
+> apenas de smoke test nao descrevem os artefatos DF26 atuais. Para a proxima
+> etapa, seguir o [plano de execucao restrito](plano_execucao_robustez.md)
+> e o [relatorio da EDA executada](relatorio_eda_df26.md).
+
 Este documento consolida as proximas atividades do projeto antes da modelagem
 experimental. A ordem proposta reflete dependencias metodologicas: primeiro
 garantir que as regioes sao corretas e rastreaveis, depois congelar os sinais,

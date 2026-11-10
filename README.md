@@ -721,8 +721,7 @@ Em andamento / futuro:
 
 ## Próximo Passo Científico
 
-O próximo passo natural é executar o DF26 ou uma amostra controlada, auditar
-visualmente as regiões e realizar EDA dos sinais:
+A EDA inicial do DF26 foi executada e contempla:
 
 - distribuição por classe;
 - outliers;
@@ -739,12 +738,20 @@ O comando, os artefatos e as ressalvas metodológicas estão em
 produz tabelas e figuras por classe, região e família, e inclui uma ablação
 exploratória LOGOS com origens (`cenário/clip_id`) disjuntas entre treino e teste. Os painéis forenses
 comparativos são gerados separadamente a partir de pares com o mesmo `clip_id`.
-Só depois da inspeção desses resultados a modelagem deve consolidar os
-classificadores baseline.
+A evolucao atual avalia a robustez das agregacoes e do pre-processamento
+antes de consolidar os classificadores finais.
 
 Os resultados revisados, limitações e próximos passos estão em
 [`docs/relatorio_eda_df26.md`](docs/relatorio_eda_df26.md). A apresentação parcial
 incorpora esses resultados e os pares forenses real/falso em slides editáveis.
+
+A trilha de robustez utiliza a Silver persistida para construir uma Gold
+candidata separada em `data/df26/robust_v1/`. Extremos recebem flags de
+auditoria e sao preservados. As derivadas exigem suporte e continuidade
+temporal; a candidata usa medianas espaciais e medianas absolutas das
+derivadas. O [notebook integrado](eda/df26_eda.ipynb) e o
+[guia de reproducao](eda/README.md) distinguem os resultados historicos da
+validacao interna B0-B3. Os comerciais permanecem reservados para avaliacao.
 
 ## Referências
 
