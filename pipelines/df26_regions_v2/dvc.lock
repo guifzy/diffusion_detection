@@ -1,0 +1,289 @@
+schema: '2.0'
+stages:
+  migrate_pilot:
+    cmd: python -m src.data_engineering.preprocessing.refine_regions --selection
+      data/reports/df26_freeze_audit/audit/sample_inventory.csv --output 
+      data/df26/regions_v2_pilot
+    deps:
+    - path: data/bronze/manifests/bronze_manifest_df26.csv
+      hash: md5
+      md5: 0174aef41311c13c4e00b465ffd03117
+      size: 1696814
+    - path: data/df26/silver/face_metadata_json
+      hash: md5
+      md5: 0b1760e7dccd69e76f844e1ca1c53bc1.dir
+      size: 9671411066
+      nfiles: 2691
+    - path: data/external/df26
+      hash: md5
+      md5: d67feba727d059475d9719c876739c6a.dir
+      size: 3413782235
+      nfiles: 5393
+    - path: data/reports/df26_freeze_audit/audit/sample_inventory.csv
+      hash: md5
+      md5: 22f77114dcbcaeb88162eda39202d422
+      size: 250183
+    - path: src/data_engineering/preprocessing/metadata.py
+      hash: md5
+      md5: 804995718d39b78605435d38a854d47a
+      size: 39081
+    - path: src/data_engineering/preprocessing/refine_regions.py
+      hash: md5
+      md5: 702cc3429cc675cab8fef5a9d5fde2e8
+      size: 8445
+    - path: src/data_engineering/preprocessing/region_policy.py
+      hash: md5
+      md5: 8093407636b1f1494f3f39e8a412d50d
+      size: 6701
+    outs:
+    - path: data/df26/regions_v2_pilot/checkpoints
+      hash: md5
+      md5: f31763281f38ce6d9c8c9263c84f8af7.dir
+      size: 25969
+      nfiles: 30
+    - path: data/df26/regions_v2_pilot/manifest.csv
+      hash: md5
+      md5: ba1110ff1b55f6f319452f2cd72178b4
+      size: 17928
+    - path: data/df26/regions_v2_pilot/mappings
+      hash: md5
+      md5: 253f6c29fba9cd083824fb0132595709.dir
+      size: 131120
+      nfiles: 30
+    - path: data/df26/regions_v2_pilot/region_comparison.csv
+      hash: md5
+      md5: 6212a4534efabb0271b1e531e11e7a42
+      size: 2411
+    - path: data/df26/regions_v2_pilot/silver/face_metadata
+      hash: md5
+      md5: b07a26342b585309de96eb96ad658468.dir
+      size: 671846
+      nfiles: 30
+    - path: data/df26/regions_v2_pilot/silver/face_metadata_json
+      hash: md5
+      md5: 44cd637bab38447556086cd371185fdf.dir
+      size: 105203511
+      nfiles: 30
+  fresh_pilot:
+    cmd: env OPENBLAS_NUM_THREADS=1 python -m eda.region_validation fresh 
+      --output data/df26/regions_v2_fresh
+    deps:
+    - path: data/external/df26
+      hash: md5
+      md5: d67feba727d059475d9719c876739c6a.dir
+      size: 3413782235
+      nfiles: 5393
+    - path: data/reports/df26_freeze_audit/audit/sample_inventory.csv
+      hash: md5
+      md5: 22f77114dcbcaeb88162eda39202d422
+      size: 250183
+    - path: eda/region_validation.py
+      hash: md5
+      md5: fbe417eb6e6d9a9c3e5915e87cb288cd
+      size: 7776
+    - path: experimentos/grupo_b/data/extracted/face_landmarker.task
+      hash: md5
+      md5: b0e7274907a1644404fef66b28dd6d85
+      size: 3758596
+    - path: models/face_detector.task
+      hash: md5
+      md5: a3dd6ec31725290770b97cec0cbf94c9
+      size: 229746
+    - path: models/image_segmenter.task
+      hash: md5
+      md5: 3b2e3e1cfc7d31538caf00ff4e0fba8c
+      size: 249537
+    - path: src/data_engineering/preprocessing/metadata.py
+      hash: md5
+      md5: 804995718d39b78605435d38a854d47a
+      size: 39081
+    - path: src/data_engineering/preprocessing/region_policy.py
+      hash: md5
+      md5: 8093407636b1f1494f3f39e8a412d50d
+      size: 6701
+    - path: src/shared/masks.py
+      hash: md5
+      md5: 99bfba9f6b8a0bdd4173d8ec26067723
+      size: 1048
+    outs:
+    - path: data/df26/regions_v2_fresh
+      hash: md5
+      md5: 44068a92802f0c965c9523554518459b.dir
+      size: 51589927
+      nfiles: 26
+  smoke_manifest:
+    cmd: python -m eda.region_validation smoke-manifest --output 
+      data/df26/regions_v2_pilot/smoke_manifest.csv
+    deps:
+    - path: data/df26/regions_v2_pilot/manifest.csv
+      hash: md5
+      md5: ba1110ff1b55f6f319452f2cd72178b4
+      size: 17928
+    - path: data/reports/df26_freeze_audit/audit/sample_inventory.csv
+      hash: md5
+      md5: 22f77114dcbcaeb88162eda39202d422
+      size: 250183
+    - path: eda/region_validation.py
+      hash: md5
+      md5: fbe417eb6e6d9a9c3e5915e87cb288cd
+      size: 7776
+    outs:
+    - path: data/df26/regions_v2_pilot/smoke_manifest.csv
+      hash: md5
+      md5: ac92cf50ea5bb9476c2465bf472c1432
+      size: 2343
+  native_mask_smoke:
+    cmd: env OPENBLAS_NUM_THREADS=1 python -m eda.region_validation native-smoke
+      --candidate data/df26/regions_v2_fresh --output 
+      data/reports/df26_regions_v2
+    deps:
+    - path: data/df26/regions_v2_fresh
+      hash: md5
+      md5: 44068a92802f0c965c9523554518459b.dir
+      size: 51589927
+      nfiles: 26
+    - path: eda/region_validation.py
+      hash: md5
+      md5: fbe417eb6e6d9a9c3e5915e87cb288cd
+      size: 7776
+    - path: src/shared/features
+      hash: md5
+      md5: 6bb6338522bdb128062b36497d67f358.dir
+      size: 163863
+      nfiles: 20
+    - path: src/shared/masks.py
+      hash: md5
+      md5: 99bfba9f6b8a0bdd4173d8ec26067723
+      size: 1048
+    outs:
+    - path: data/reports/df26_regions_v2/native_frame_smoke.json
+      hash: md5
+      md5: 5d52162c21cbf3d2499acd50dde9c2fd
+      size: 245
+    - path: data/reports/df26_regions_v2/native_frame_smoke.parquet
+      hash: md5
+      md5: af359fbafb8316d8947f6bca9318130e
+      size: 986637
+  smoke_features:
+    cmd: env FEATURE_WORKERS=1 OPENCV_THREADS_PER_WORKER=1 
+      OPENBLAS_NUM_THREADS=1 python -m src.data_engineering.pipeline gold 
+      --manifest data/df26/regions_v2_pilot/smoke_manifest.csv --metadata-dir 
+      data/df26/regions_v2_pilot/silver/face_metadata_json --silver-dir 
+      data/df26/regions_v2_pilot/silver --gold-dir 
+      data/df26/regions_v2_pilot/gold_smoke --groups abcde --max-frames 25 
+      --sample-fps 5.0 --temporal-min-points 3 --generate-missing-metadata false
+      --feature-workers 1 --opencv-threads-per-worker 1 
+      --resume-feature-extraction true
+    deps:
+    - path: data/df26/regions_v2_pilot/silver/face_metadata_json
+      hash: md5
+      md5: 44cd637bab38447556086cd371185fdf.dir
+      size: 105203511
+      nfiles: 30
+    - path: data/df26/regions_v2_pilot/smoke_manifest.csv
+      hash: md5
+      md5: ac92cf50ea5bb9476c2465bf472c1432
+      size: 2343
+    - path: src/data_engineering/datasets/gold.py
+      hash: md5
+      md5: 8c2c08fd43e4432b8a9fadb7afde0f59
+      size: 39021
+    - path: src/shared/features
+      hash: md5
+      md5: 6bb6338522bdb128062b36497d67f358.dir
+      size: 163863
+      nfiles: 20
+    - path: src/shared/masks.py
+      hash: md5
+      md5: 99bfba9f6b8a0bdd4173d8ec26067723
+      size: 1048
+    - path: src/shared/video.py
+      hash: md5
+      md5: 377fb9291e201c20d0ba2137af28243c
+      size: 8690
+    params:
+      params.yaml:
+        robust.max_frames: 25
+        robust.sample_fps: 5.0
+    outs:
+    - path: data/df26/regions_v2_pilot/gold_smoke
+      hash: md5
+      md5: 868873f1ba823f8c956051f27ed0f285.dir
+      size: 4220662
+      nfiles: 10
+    - path: data/df26/regions_v2_pilot/silver/frame_features
+      hash: md5
+      md5: 37d8b25829a5c16ae5a9a2a4857b401e.dir
+      size: 5968962
+      nfiles: 3
+    - path: data/df26/regions_v2_pilot/silver/temporal_features
+      hash: md5
+      md5: 9b4503bf246c4188574495807a1fabfd.dir
+      size: 34773520
+      nfiles: 4
+    - path: data/df26/regions_v2_pilot/silver/video_features
+      hash: md5
+      md5: b3ebe5602b54c50171213d66276c7b7b.dir
+      size: 11888652
+      nfiles: 5
+  robust_smoke:
+    cmd: python -m src.data_engineering.datasets.robust --reference 
+      data/df26/regions_v2_pilot/gold_smoke/gold_video_region_dataset.parquet 
+      --frames-dir data/df26/regions_v2_pilot/silver/frame_features --output 
+      data/df26/regions_v2_pilot/robust_gold
+    deps:
+    - path: data/df26/regions_v2_pilot/gold_smoke
+      hash: md5
+      md5: 868873f1ba823f8c956051f27ed0f285.dir
+      size: 4220662
+      nfiles: 10
+    - path: data/df26/regions_v2_pilot/silver/frame_features
+      hash: md5
+      md5: 37d8b25829a5c16ae5a9a2a4857b401e.dir
+      size: 5968962
+      nfiles: 3
+    - path: src/data_engineering/datasets/robust.py
+      hash: md5
+      md5: 42239dbb09fea5499cf1029596198da5
+      size: 16488
+    - path: src/shared/features/robust_temporal.py
+      hash: md5
+      md5: 051dd9d6d8a69811147f309465b81013
+      size: 2530
+    params:
+      params.yaml:
+        robust:
+          max_frames: 25
+          sample_fps: 5.0
+          min_support: 6
+          gap_factor: 1.5
+          min_coverage: 0.6
+          inner_folds: 3
+          bootstrap_repeats: 500
+          seed: 26
+          clip: 10.0
+    outs:
+    - path: data/df26/regions_v2_pilot/robust_gold
+      hash: md5
+      md5: 7858c97bb983051253b223179f6b3802.dir
+      size: 11185021
+      nfiles: 43
+  validate_smoke:
+    cmd: python -m src.data_engineering.datasets.robust_validation --candidate 
+      data/df26/regions_v2_pilot/robust_gold --output 
+      data/reports/df26_regions_v2/robust_validation.json
+    deps:
+    - path: data/df26/regions_v2_pilot/robust_gold
+      hash: md5
+      md5: 7858c97bb983051253b223179f6b3802.dir
+      size: 11185021
+      nfiles: 43
+    - path: src/data_engineering/datasets/robust_validation.py
+      hash: md5
+      md5: 2653b5c70022bc6de6887978e7afa536
+      size: 3913
+    outs:
+    - path: data/reports/df26_regions_v2/robust_validation.json
+      hash: md5
+      md5: b9dad16c6da06b1a9becd1b635f6e9e1
+      size: 301

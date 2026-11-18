@@ -102,8 +102,9 @@ def ridge(train, test, columns, model_path, policy, clip):
     weights = np.where(y > 0, .5 / y.sum(), .5 / (len(y) - y.sum()))
     penalty = np.eye(x.shape[1]); penalty[0, 0] = 0
     coef = np.linalg.solve(x.T @ (weights[:, None] * x) + penalty, x.T @ (weights * y))
-    prep.save(model_path.with_suffix(".json"))
-    np.savez(model_path.with_suffix(".npz"), coefficients=coef)
+    # Generator names contain periods; replacing a suffix would truncate the run ID.
+    prep.save(Path(str(model_path) + ".json"))
+    np.savez(Path(str(model_path) + ".npz"), coefficients=coef)
     return xt @ coef, len(prep.columns_), prep.flags(test[columns])
 
 

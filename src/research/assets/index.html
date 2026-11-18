@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisao independente de regioes</title><link rel="stylesheet" href="review.css"></head>
+<body><header><h1>Revisao de regioes</h1><label>Revisor <input id="reviewer" autocomplete="name"></label>
+<button id="export" title="Exportar anotacoes">Exportar JSON</button><label class="import">Importar JSON<input id="import" type="file" accept=".json"></label></header>
+<main><nav><button id="prev" title="Frame anterior">&#8592;</button><select id="frame" aria-label="Frame"></select><button id="next" title="Proximo frame">&#8594;</button><output id="progress"></output></nav>
+<section class="tools"><label><input type="radio" name="mode" value="face" checked> Rosto</label><label><input type="radio" name="mode" value="person"> Pessoa</label>
+<label>ID <input id="track" type="number" min="1" value="1"></label><label>Pose <select id="pose"><option value="frontal">Frontal</option><option value="profile">Perfil</option><option value="occluded">Oclusao</option><option value="uncertain">Incerta</option></select></label>
+<button id="close" title="Concluir contorno da pessoa">Concluir contorno</button><button id="undo" title="Desfazer ultima anotacao">&#8630;</button>
+<button id="clear" title="Remover anotacoes deste frame">Limpar frame</button></section>
+<div class="surface"><canvas id="canvas" aria-label="Frame para anotacao"></canvas></div>
+<footer><label><input id="reviewed" type="checkbox"> Frame revisado</label><output id="counts"></output><output id="status" role="status"></output></footer>
+</main><script src="packet.js"></script><script src="review.js"></script></body></html>

@@ -2,6 +2,11 @@
 
 Data: 4 de novembro de 2026.
 
+Seguimento executado: [auditoria de congelamento](relatorio_auditoria_congelamento_df26.md).
+A auditoria concluiu os controles internos e identificou falhas de ROI/IDs;
+a correcao delimitada dessas falhas passa a ser o proximo bloqueio, antes de
+novos sinais ou avaliacao comercial. A Gold anterior foi preservada.
+
 Status: implementacao executada em uma candidata separada; resultados,
 limites e pendencias em [relatorio_robustez_df26.md](relatorio_robustez_df26.md).
 O metodo ainda nao foi congelado. Este documento define

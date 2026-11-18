@@ -2,6 +2,10 @@
 
 Data: 4 de novembro de 2026. Politica: `robust_candidate_v1`.
 
+Atualizacao posterior: a [auditoria de congelamento](relatorio_auditoria_congelamento_df26.md)
+registra os novos controles de cobertura e as falhas de ROI/IDs encontradas.
+Este relatorio preserva os resultados da execucao anterior.
+
 ## Entrega executada
 
 A Silver por frame foi reutilizada para construir uma candidata separada.

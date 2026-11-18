@@ -42,7 +42,17 @@ def sample_frame_indices(
     max_frames: int | None = None,
     fps: float | None = None,
     sample_fps: float | None = None,
+    window_s: float | None = None,
 ) -> np.ndarray:
+    if window_s is not None:
+        if not np.isfinite(window_s) or window_s <= 0 or fps is None or sample_fps is None or not np.isfinite(fps) or not np.isfinite(sample_fps) or sample_fps <= 0 or fps < sample_fps:
+            raise ValueError('Fixed-window sampling requires finite FPS >= sample FPS and a positive window')
+        if frame_count / fps < window_s:
+            raise ValueError('Video is shorter than the fixed observation window')
+        indices = np.rint(np.arange(0., window_s, 1./sample_fps) * fps).astype(int)
+        if (max_frames is not None and len(indices) > max_frames) or len(np.unique(indices)) != len(indices) or np.any(indices >= frame_count):
+            raise ValueError('Fixed window would truncate or repeat observations')
+        return indices
     if frame_count <= 0:
         return np.array([], dtype=int)
     if sample_fps is not None and sample_fps > 0 and fps is not None and fps > 0:
@@ -56,23 +66,25 @@ def sample_frame_indices(
     return np.unique(indices.astype(int))
 
 
-def iter_sampled_frames(video_path: str | Path, max_frames: int | None = None, sample_fps: float | None = None):
+def iter_sampled_frames(video_path: str | Path, max_frames: int | None = None, sample_fps: float | None = None, window_s: float | None = None):
     properties = get_video_properties(video_path)
     frame_count = int(properties["frame_count"])
     fps = float(properties["fps"])
-    indices = sample_frame_indices(frame_count, max_frames=max_frames, fps=fps, sample_fps=sample_fps)
+    indices = sample_frame_indices(frame_count, max_frames=max_frames, fps=fps, sample_fps=sample_fps, window_s=window_s)
     wanted = set(int(i) for i in indices)
 
     cap = cv2.VideoCapture(str(video_path))
     frame_idx = 0
-    while cap.isOpened():
-        ret, frame = cap.read()
-        if not ret:
-            break
-        if frame_idx in wanted:
-            yield frame_idx, frame, frame_count
-        frame_idx += 1
-    cap.release()
+    try:
+        while cap.isOpened() and wanted and frame_idx <= int(indices[-1]):
+            ret, frame = cap.read()
+            if not ret:
+                break
+            if frame_idx in wanted:
+                yield frame_idx, frame, frame_count
+            frame_idx += 1
+    finally:
+        cap.release()
 
 
 def load_video_frames(

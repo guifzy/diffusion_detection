@@ -37,11 +37,16 @@ def file_hash(path):
 
 def stage_fingerprints(frame_hash, reference_hash, temporal_policy):
     sampling = {k: temporal_policy[k] for k in ("max_frames", "sample_fps")}
+    if temporal_policy.get('sampling_window_s') is not None:
+        sampling['sampling_window_s'] = temporal_policy['sampling_window_s']
     spatial = config_fingerprint({"input": frame_hash, "reference": reference_hash,
                                   "sampling": sampling, "code": inspect.getsource(spatial_audit), "version": POLICY_VERSION})
-    temporal = config_fingerprint({"input": frame_hash, "policy": {k: temporal_policy[k] for k in
-                                   ("min_support", "gap_factor", "max_frames", "sample_fps")},
-                                   "code": inspect.getsource(temporal_summaries), "version": POLICY_VERSION})
+    time_identity = {"input": frame_hash, "policy": {k: temporal_policy[k] for k in
+                     ("min_support", "gap_factor", "max_frames", "sample_fps")},
+                     "code": inspect.getsource(temporal_summaries), "version": POLICY_VERSION}
+    if 'sampling_window_s' in sampling:
+        time_identity['sampling'] = sampling
+    temporal = config_fingerprint(time_identity)
     gold = config_fingerprint({"spatial": spatial, "temporal": temporal,
                                "reference": reference_hash, "projection": POLICY_VERSION})
     return {"frame": frame_hash, "spatial": spatial, "temporal": temporal, "gold": gold}
@@ -173,7 +178,7 @@ def build(reference_gold, frames_dir, output, policy, limit=None, start_index=0,
         else:
             available = set(pq.read_schema(path).names)
             metadata = [c for c in ("video_id", "region", "region_type", "track_id", "region_source", "frame_id",
-                                    "timestamp_s", "video_fps", "frame_count", "sample_fps") if c in available]
+                                    "timestamp_s", "video_fps", "frame_count", "sample_fps", "sampling_window_s") if c in available]
             frame = pd.read_parquet(path, columns=metadata + [c for c in base if c in available])
             ids = frame.video_id.astype(str).unique()
             if len(ids) != 1:
@@ -186,7 +191,9 @@ def build(reference_gold, frames_dir, output, policy, limit=None, start_index=0,
             if not frame.sample_fps.eq(policy["sample_fps"]).all():
                 raise ValueError(f"Sampling policy does not match persisted Silver: {video_id}")
             planned = sample_frame_indices(int(frame.frame_count.iloc[0]), max_frames=policy["max_frames"],
-                                           fps=fps, sample_fps=policy["sample_fps"])
+                                           fps=fps, sample_fps=policy["sample_fps"], window_s=policy.get('sampling_window_s'))
+            if policy.get('sampling_window_s') is not None and ('sampling_window_s' not in frame or not frame.sampling_window_s.eq(policy['sampling_window_s']).all()):
+                raise ValueError('Fixed-window policy disagrees with persisted Silver')
             if not frame.frame_id.isin(planned).all():
                 raise ValueError(f"Persisted frames do not match the declared sampling schedule: {video_id}")
             medians, time_rows, audits, flags, supports = [], [], [], [], []

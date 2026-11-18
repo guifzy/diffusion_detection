@@ -1,5 +1,14 @@
 # Pipeline de Engenharia de Dados para Detecção de Vídeos Gerados por IA
 
+Candidata atual: [protocolo e prontidao para congelamento](congelamento_metodo.md),
+com [guia de revisao humana](guia_revisao_regioes.md). Ainda nao congelada.
+O registro da [evolucao regional v2](evolucao_metodo_regioes_v2.md) e historico.
+Os resultados anteriores sao preservados como baseline.
+
+Estado metodologico atual: [auditoria de congelamento DF26](relatorio_auditoria_congelamento_df26.md).
+A auditoria confirmou falhas de ROI/continuidade dos IDs; o metodo ainda nao
+foi congelado, embora a temporalidade apresente ganhos exploratorios internos.
+
 Este documento descreve a versão atual e funcional do pipeline de engenharia de dados do projeto. 
 
 O planejamento cientifico da proxima etapa esta em

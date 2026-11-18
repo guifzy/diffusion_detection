@@ -141,7 +141,7 @@ def aggregate_video_region_features(
         elif "label" in group.columns:
             values["label"] = group["label"].iloc[0]
         values["region"] = region_value
-        for column in ("region_id", "region_label", "region_type", "track_id", "region_source"):
+        for column in ("region_id", "region_label", "region_type", "track_id", "region_source", "region_policy_version", "region_policy_fingerprint"):
             if column in group.columns:
                 values[column] = group[column].dropna().astype(str).iloc[0] if not group[column].dropna().empty else ""
         values["n_frames"] = int(group["frame_id"].nunique()) if "frame_id" in group.columns else int(len(group))
@@ -158,6 +158,8 @@ def aggregate_video_region_features(
             "region_type",
             "track_id",
             "region_source",
+            "region_policy_version",
+            "region_policy_fingerprint",
             "n_frames",
             "metadata_rows_used",
             "feature_groups_used",

@@ -34,6 +34,14 @@ robust:
   seed: 26
   clip: 10.0
 
+freeze_audit:
+  seed: 26
+  short_per_stratum: 4
+  controls_per_stratum: 1
+  matched_frames: 25
+  min_temporal_fraction: 0.8
+  support_sensitivity: [8, 10]
+
 df26:
   repo_id: DF26/DF26
   dataset_dir: data/external/df26

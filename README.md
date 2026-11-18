@@ -1,5 +1,16 @@
 # Detecção de vídeos gerados por IA com sinais forenses espaciais, espectrais e temporais
 
+Candidata atual: [protocolo, revisao independente e criterios de congelamento](docs/congelamento_metodo.md).
+Inclui recuperacao conservadora de perfis e janela fixa opcional de quatro segundos.
+O pacote de anotacao humana esta preparado; o metodo ainda nao esta congelado.
+A Gold completa anterior foi preservada. O [relatorio regional v2](docs/evolucao_metodo_regioes_v2.md)
+permanece como registro historico, nao como descricao da candidata atual.
+
+Estado atual: [auditoria de prontidao para congelamento](docs/relatorio_auditoria_congelamento_df26.md).
+Os controles internos de cobertura e temporalidade foram executados. Falhas
+confirmadas de deteccao e continuidade dos IDs impedem congelar o metodo
+regional; os resultados ainda nao constituem benchmark externo final.
+
 ## Visão Geral
 
 Este repositório implementa uma pipeline reprodutível para investigar a

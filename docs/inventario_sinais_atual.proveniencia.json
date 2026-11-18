@@ -1,0 +1,23 @@
+{
+  "gold_schema_source": "data/df26/robust_v1/gold_video_region_dataset.parquet",
+  "gold_sha256": "6ce3007e5095fef6c4ab6c3229ebc6ef68489d28d3bc434cfe60660703d60e1f",
+  "producer_summary": "data/df26/robust_v1/summary.json",
+  "producer_summary_sha256": "c19e8009499a95077eeca02c8c75a34e5ba714f6ec59924901a0f0b678bf29e6",
+  "policy": {
+    "max_frames": 25,
+    "sample_fps": 5.0,
+    "min_support": 6,
+    "gap_factor": 1.5,
+    "min_coverage": 0.6,
+    "inner_folds": 3,
+    "bootstrap_repeats": 500,
+    "seed": 26,
+    "clip": 10.0
+  },
+  "exporter_sha256": "dd7a6482dc8ef0820bf4e3409631b109481a5d90b5245318b758a307236a94c5",
+  "spatial_columns": 285,
+  "temporal_columns": 324,
+  "temporal_bases": 162,
+  "controls_excluded": 40,
+  "warning": "Schema inventory, not proof of scientific validity or a frozen selection"
+}

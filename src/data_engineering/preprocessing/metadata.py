@@ -3,6 +3,8 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import hashlib
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 from datetime import datetime, timezone
@@ -19,6 +21,11 @@ from src.shared.core.paths import (
     silver_face_metadata_path,
 )
 from src.shared.core.version import PIPELINE_VERSION
+from src.config import config_fingerprint
+from src.shared.masks import encode_mask
+from src.data_engineering.preprocessing.region_policy import (
+    POLICY_VERSION as REGION_POLICY_VERSION, RegionTracker, policy_fingerprint, validated_candidates,
+)
 from src.shared.video import (
     bbox_from_mask,
     clip_bbox,
@@ -44,6 +51,33 @@ EYES_REGION_NAME = "olhos"
 MOUTH_REGION_NAME = "boca"
 BODY_REGION_NAME = "corpo"
 BACKGROUND_REGION_NAME = "fundo"
+
+
+@lru_cache(maxsize=128)
+def _asset_digest(path, size, modified):
+    value = hashlib.sha256()
+    with Path(path).open('rb') as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            value.update(block)
+    return value.hexdigest()
+
+
+def extraction_signature(max_frames=None, sample_fps=None, detect_every=1,
+                         face_model_path=None, face_detector_model_path=None,
+                         segmenter_model_path=None, max_faces=10,
+                         face_detection_confidence=.3, face_landmark_confidence=.3, sampling_window_s=None):
+    settings = dict(max_frames=max_frames, sample_fps=sample_fps, detect_every=detect_every,
+                    max_faces=max_faces, face_detection_confidence=face_detection_confidence,
+                    face_landmark_confidence=face_landmark_confidence, region_policy=policy_fingerprint())
+    settings['sampling_window_s'] = sampling_window_s
+    settings['metadata_code'] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    for name, path in [('face',face_model_path or _default_face_model_path()),
+                       ('detector',face_detector_model_path or _default_face_detector_model_path()),
+                       ('segmenter',segmenter_model_path or _default_segmenter_model_path())]:
+        path = Path(path)
+        settings[name] = (_asset_digest(str(path.resolve()),path.stat().st_size,path.stat().st_mtime_ns)
+                          if path.exists() else 'missing')
+    return config_fingerprint(settings)
 
 
 def _default_face_model_path() -> Path:
@@ -247,7 +281,7 @@ def _detect_face_boxes(mp_module, face_box_detector, frame, max_faces: int) -> l
         return []
     h, w = frame.shape[:2]
     boxes = []
-    for wx1, wy1, wx2, wy2 in _search_windows(w, h):
+    for window_id, (wx1, wy1, wx2, wy2) in enumerate(_search_windows(w, h)):
         crop = frame[wy1:wy2, wx1:wx2]
         if crop.size == 0:
             continue
@@ -265,16 +299,19 @@ def _detect_face_boxes(mp_module, face_box_detector, frame, max_faces: int) -> l
             confidence = None
             if detection.categories:
                 confidence = float(detection.categories[0].score)
-            boxes.append({"bbox": bbox, "confidence": confidence, "source": "mediapipe_face_detector"})
+            points = [[wx1+p.x*crop.shape[1], wy1+p.y*crop.shape[0]] for p in (detection.keypoints or [])]
+            boxes.append({"bbox": bbox, "confidence": confidence, "source": "mediapipe_face_detector_keypoints",
+                          "detector_keypoints": points, "detection_windows": [window_id]})
 
     boxes = sorted(boxes, key=lambda item: item["confidence"] if item["confidence"] is not None else 0.0, reverse=True)
     deduped = []
     for item in boxes:
-        if all(_bbox_iou(item["bbox"], kept["bbox"]) < 0.35 for kept in deduped):
+        match = next((kept for kept in deduped if _bbox_iou(item['bbox'],kept['bbox']) >= .35),None)
+        if match is None:
             deduped.append(item)
-        if len(deduped) >= max_faces:
-            break
-    return sorted(deduped, key=lambda item: (item["bbox"][0], item["bbox"][1]))
+        else:
+            match['detection_windows'] = sorted(set(match['detection_windows'] + item['detection_windows']))
+    return sorted(deduped[:max_faces], key=lambda item: (item["bbox"][0], item["bbox"][1]))
 
 
 def _landmarks_for_crop(mp_module, face_landmarker, frame, bbox, output_width: int, output_height: int):
@@ -338,7 +375,17 @@ def _segment_person_mask(mp_module, segmenter, frame) -> np.ndarray | None:
         return None
     result = segmenter.segment(_mp_image(mp_module, frame))
     if result.confidence_masks:
+        labels = [str(label).lower() for label in getattr(segmenter,'labels',[])]
+        if len(result.confidence_masks)>1:
+            if 'background' not in labels or len(labels)!=len(result.confidence_masks):
+                raise ValueError('Multiclass segmentation requires an explicit background label')
+            scores=np.stack([m.numpy_view() for m in result.confidence_masks])
+            return (np.argmax(scores,axis=0)!=labels.index('background')).astype(np.uint8)
         mask = result.confidence_masks[0].numpy_view()
+        if labels == ['background']:
+            return (np.squeeze(mask)<0.5).astype(np.uint8)
+        if labels and labels[0] not in {'selfie','person','foreground'}:
+            raise ValueError('Unknown single-channel segmenter semantics')
         return (np.squeeze(mask) > 0.5).astype(np.uint8)
     if result.category_mask is None:
         return None
@@ -376,7 +423,8 @@ def _component_bbox_for_face(person_mask: np.ndarray | None, face_bbox):
             best_area = int(area)
     if best is not None:
         return clip_bbox(best, person_mask.shape[1], person_mask.shape[0], min_size=4)
-    return bbox_from_mask(person_mask, min_size=4)
+    # A disconnected person elsewhere must not become this face's body.
+    return None
 
 
 def _fallback_body_bbox(face_bbox, width: int, height: int):
@@ -465,6 +513,7 @@ def extract_face_metadata(
     max_faces: int = 10,
     face_detection_confidence: float = 0.3,
     face_landmark_confidence: float = 0.3,
+    sampling_window_s: float | None = None,
 ) -> list[dict[str, Any]]:
     """Extract MediaPipe regions used by all feature groups.
 
@@ -502,21 +551,25 @@ def extract_face_metadata(
     except (RuntimeError, FileNotFoundError) as exc:
         if not allow_fallback:
             raise
-        logger.warning("MediaPipe initialization failed: %s. Falling back to center regions.", exc)
+        logger.warning("MediaPipe initialization failed: %s. Unconfirmed faces remain missing; background is retained.", exc)
 
     metadata: list[dict[str, Any]] = []
-    tracks: dict[int, dict[str, Any]] = {}
+    tracker = RegionTracker()
+    region_fingerprint = policy_fingerprint()
+    metadata_signature = extraction_signature(max_frames,sample_fps,detect_every,face_model_path,
+        face_detector_model_path,segmenter_model_path,max_faces,face_detection_confidence,face_landmark_confidence,sampling_window_s)
 
     for sample_idx, (frame_id, frame, _frame_count) in enumerate(
-        iter_sampled_frames(video_path, max_frames=max_frames, sample_fps=sample_fps)
+        iter_sampled_frames(video_path, max_frames=max_frames, sample_fps=sample_fps, window_s=sampling_window_s)
     ):
         h, w = frame.shape[:2]
         timestamp_s = float(frame_id / video_fps) if video_fps > 0 else float(frame_id)
         frame_regions: list[dict[str, Any]] = []
         person_mask = _segment_person_mask(mp_segmenter, segmenter, frame) if mp_segmenter is not None else None
+        if person_mask is not None and person_mask.shape != (h,w):
+            person_mask = cv2.resize(person_mask,(w,h),interpolation=cv2.INTER_NEAREST)
         face_landmarks = []
         face_candidates = []
-        used_track_ids: set[int] = set()
 
         use_detection = sample_idx % max(1, detect_every) == 0
         if face_landmarker is not None and mp_face_landmarker is not None and use_detection:
@@ -527,18 +580,12 @@ def extract_face_metadata(
                     for crop_face in crop_faces:
                         crop_face["source"] = "mediapipe_face_detector_landmarker"
                         crop_face["confidence"] = detected.get("confidence")
+                        crop_face["detector_bbox"] = detected["bbox"]
                         face_candidates.append(crop_face)
-                else:
-                    face_candidates.append(
-                        {
-                            "points": [],
-                            "bbox": detected["bbox"],
-                            "source": "mediapipe_face_detector",
-                            "confidence": detected.get("confidence"),
-                        }
-                    )
+                face_candidates.append({**detected, 'points': []})
 
-            if not face_candidates:
+            confirmed, _ = validated_candidates(face_candidates, max_faces)
+            if not confirmed:
                 result = face_landmarker.detect(_mp_image(mp_face_landmarker, frame))
                 face_landmarks = list(result.face_landmarks or [])
                 for face_landmark in face_landmarks:
@@ -554,17 +601,12 @@ def extract_face_metadata(
                             }
                         )
 
-        deduped_candidates = []
-        for candidate in sorted(face_candidates, key=lambda item: item.get("confidence") or 0.0, reverse=True):
-            if all(_bbox_iou(candidate["bbox"], kept["bbox"]) < 0.35 for kept in deduped_candidates):
-                deduped_candidates.append(candidate)
-            if len(deduped_candidates) >= max_faces:
-                break
+        deduped_candidates, rejected_candidates = validated_candidates(face_candidates, max_faces)
+        assigned_ids = tracker.assign(deduped_candidates, timestamp_s, frame)
 
-        for candidate in sorted(deduped_candidates, key=lambda item: (item["bbox"][0], item["bbox"][1])):
+        for candidate, track_id in zip(deduped_candidates, assigned_ids):
             points = candidate.get("points", [])
             face_bbox = candidate["bbox"]
-            track_id = _assign_track_id(face_bbox, tracks, int(frame_id), used_track_ids=used_track_ids)
 
             face_polygon = _polygon_from_points(points)
             eyes_points = _points_for_indices(points, LEFT_EYE_INDICES + RIGHT_EYE_INDICES)
@@ -583,6 +625,9 @@ def extract_face_metadata(
                     confidence=candidate.get("confidence"),
                 )
             )
+            frame_regions[-1]['validation_method'] = 'mesh' if points else 'detector_keypoints_multiscale'
+            frame_regions[-1]['detector_keypoints'] = candidate.get('detector_keypoints', [])
+            frame_regions[-1]['detection_windows'] = candidate.get('detection_windows', [])
             if eyes_bbox is not None:
                 frame_regions.append(
                     _region_entry(
@@ -624,33 +669,7 @@ def extract_face_metadata(
                     )
                 )
 
-        if not frame_regions and allow_fallback:
-            fallback_bbox = fallback_center_bbox(frame)
-            if fallback_bbox is not None:
-                track_id = _assign_track_id(fallback_bbox, tracks, int(frame_id), used_track_ids=used_track_ids)
-                frame_regions.append(
-                    _region_entry(
-                        FACE_REGION_NAME,
-                        track_id,
-                        fallback_bbox,
-                        "fallback_center",
-                        confidence=None,
-                    )
-                )
-                body_bbox = _fallback_body_bbox(fallback_bbox, w, h)
-                if body_bbox is not None:
-                    frame_regions.append(
-                        _region_entry(
-                            BODY_REGION_NAME,
-                            track_id,
-                            body_bbox,
-                            "fallback_body_geometry",
-                            confidence=None,
-                        )
-                    )
-
-        if not frame_regions:
-            continue
+        # Missing faces remain missing. Background observations are retained.
 
         frame_regions.append(
             _region_entry(
@@ -661,6 +680,14 @@ def extract_face_metadata(
                 confidence=1.0 if person_mask is not None else None,
             )
         )
+        if person_mask is not None:
+            frame_regions[-1]['mask_rle'] = encode_mask(1-person_mask)
+            for region in frame_regions:
+                if region['region_type'] == BODY_REGION_NAME and region['source'] == 'mediapipe_image_segmenter':
+                    x1,y1,x2,y2 = region['bbox']
+                    body_mask = np.zeros_like(person_mask)
+                    body_mask[y1:y2,x1:x2] = person_mask[y1:y2,x1:x2]
+                    region['mask_rle'] = encode_mask(body_mask)
         primary = next((region for region in frame_regions if region["region_type"] == FACE_REGION_NAME), frame_regions[0])
         primary_bbox = primary["bbox"]
         legacy_regions = create_face_regions(frame, primary_bbox)
@@ -689,6 +716,15 @@ def extract_face_metadata(
                 "processed_at": processed_at,
                 "pipeline_version": PIPELINE_VERSION,
                 "detector": "mediapipe",
+                "region_policy_version": REGION_POLICY_VERSION,
+                "extraction_signature": metadata_signature,
+                "region_policy_fingerprint": region_fingerprint,
+                "region_status": "confirmed_regions" if deduped_candidates else "no_confirmed_face",
+                "face_confirmation_counts": {'mesh':sum(bool(c.get('points')) for c in deduped_candidates),
+                                             'detector_keypoints':sum(not bool(c.get('points')) for c in deduped_candidates)},
+                "sampling_window_s": sampling_window_s,
+                "sampling_max_frames": max_frames,
+                "rejected_candidates": rejected_candidates,
             }
         )
 
@@ -757,6 +793,8 @@ def metadata_to_frame_contract_rows(metadata: list[dict[str, Any]]) -> list[dict
                     "frame_height": item.get("frame_height"),
                     "processed_at": item.get("processed_at", ""),
                     "pipeline_version": item.get("pipeline_version", PIPELINE_VERSION),
+                    "region_policy_version": item.get("region_policy_version", "legacy"),
+                    "region_policy_fingerprint": item.get("region_policy_fingerprint", ""),
                 }
             )
     return rows
@@ -768,7 +806,8 @@ def write_silver_face_metadata(metadata: list[dict[str, Any]], output_path: str 
     return write_dataframe(pd.DataFrame(metadata_to_frame_contract_rows(metadata)), output_path, index=False)
 
 
-def metadata_is_current(metadata_path: str | Path, expected_video_id: str | None = None) -> bool:
+def metadata_is_current(metadata_path: str | Path, expected_video_id: str | None = None,
+                        expected_signature: str | None = None) -> bool:
     path = Path(metadata_path)
     if not path.exists():
         return False
@@ -782,6 +821,10 @@ def metadata_is_current(metadata_path: str | Path, expected_video_id: str | None
         return False
     for item in metadata:
         if str(item.get("pipeline_version", "")) != str(PIPELINE_VERSION):
+            return False
+        if item.get("region_policy_fingerprint") != policy_fingerprint():
+            return False
+        if expected_signature is not None and item.get('extraction_signature') != expected_signature:
             return False
         if expected_video_id is not None and str(item.get("video_id", "")) != str(expected_video_id):
             return False
@@ -826,6 +869,8 @@ def process_catalog(
 
     catalog = pd.read_csv(catalog_path)
     outputs: list[Path] = []
+    signature = extraction_signature(max_frames,sample_fps,detect_every,face_model_path,
+        face_detector_model_path,segmenter_model_path,max_faces,face_detection_confidence,face_landmark_confidence)
 
     for _, row in catalog.iterrows():
         if not is_processable_manifest_row(row):
@@ -838,7 +883,7 @@ def process_catalog(
 
         video_id = str(row.get("video_id", "") or video_path.stem)
         output_path = metadata_path_for_video(video_path, metadata_dir, video_id)
-        if output_path.exists() and not overwrite and metadata_is_current(output_path, video_id):
+        if output_path.exists() and not overwrite and metadata_is_current(output_path, video_id, signature):
             outputs.append(output_path)
             continue
         if not video_path.exists():

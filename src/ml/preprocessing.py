@@ -66,7 +66,7 @@ class RobustPreprocessor:
 def predict_saved_scores(frame, model_path):
     """Replay a saved ridge; scores are not calibrated probabilities."""
     model_path = Path(model_path)
-    prep = RobustPreprocessor.load(model_path.with_suffix(".json"))
+    prep = RobustPreprocessor.load(Path(str(model_path) + ".json"))
     values = prep.transform(frame).to_numpy()
-    coefficients = np.load(model_path.with_suffix(".npz"))["coefficients"]
+    coefficients = np.load(Path(str(model_path) + ".npz"))["coefficients"]
     return np.column_stack([np.ones(len(values)), values]) @ coefficients

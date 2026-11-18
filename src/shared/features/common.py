@@ -3,6 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+import cv2
+from src.shared.masks import decode_mask
 import pandas as pd
 
 from src.shared.video import (
@@ -90,6 +92,9 @@ def _scaled_polygon(polygon, scale: float):
 
 def _annotation_mask(shape: tuple[int, int], region: dict, scale: float) -> np.ndarray:
     h, w = shape
+    if region.get('mask_rle') is not None:
+        mask = decode_mask(region['mask_rle'])
+        return cv2.resize(mask,(w,h),interpolation=cv2.INTER_NEAREST) if mask.shape != shape else mask
     bbox = _scaled_bbox(region.get("bbox"), scale, w, h)
     polygon = _scaled_polygon(region.get("polygon"), scale)
     if polygon:
@@ -102,6 +107,9 @@ def _annotation_mask(shape: tuple[int, int], region: dict, scale: float) -> np.n
 
 
 def _background_mask_for_regions(shape: tuple[int, int], regions: list[dict], scale: float) -> np.ndarray:
+    segmented = next((region for region in regions if region.get('region_type')=='fundo' and region.get('mask_rle') is not None),None)
+    if segmented is not None:
+        return _annotation_mask(shape,segmented,scale)
     occupied = np.zeros(shape, dtype=np.uint8)
     for region in regions:
         if region.get("region_type") == "fundo":
@@ -201,13 +209,19 @@ def extract_frame_metrics(
     video_id: str | None = None,
 ) -> pd.DataFrame:
     metadata = load_metadata(metadata_path)
+    window_s = metadata[0].get('sampling_window_s') if metadata else None
+    if window_s is not None and (max_frames != metadata[0].get('sampling_max_frames') or sample_fps != metadata[0].get('sample_fps')):
+        raise ValueError('Feature extraction must use the metadata sampling policy')
+    exact_metadata = {int(item['frame_id']): (item, i) for i,item in enumerate(metadata)}
     video_properties = get_video_properties(video_path)
     video_fps = float(video_properties["fps"])
     frame_count_total = int(video_properties["frame_count"])
     duration_s = float(video_properties["duration_s"])
     rows = []
-    for frame_idx, frame, frame_count in iter_sampled_frames(video_path, max_frames=max_frames, sample_fps=sample_fps):
-        meta, metadata_idx = metadata_for_frame(frame_idx, frame_count, metadata)
+    for frame_idx, frame, frame_count in iter_sampled_frames(video_path, max_frames=max_frames, sample_fps=sample_fps, window_s=window_s):
+        if window_s is not None and frame_idx not in exact_metadata:
+            raise ValueError('Missing exact metadata for a planned frame')
+        meta, metadata_idx = exact_metadata[frame_idx] if window_s is not None else metadata_for_frame(frame_idx, frame_count, metadata)
         if meta is None:
             continue
         frame_std, region_contexts = prepare_annotated_region_contexts(frame, meta)
@@ -239,6 +253,9 @@ def extract_frame_metrics(
                 "region_type": context["region_type"],
                 "track_id": context["track_id"],
                 "region_source": context["source"],
+                "region_policy_version": meta.get('region_policy_version','legacy'),
+                "region_policy_fingerprint": meta.get('region_policy_fingerprint',''),
+                "sampling_window_s": window_s,
                 "region_confidence": context["confidence"],
             }
             if label is not None:

@@ -1,0 +1,127 @@
+vars:
+  - ../../params.yaml
+
+stages:
+  migrate_pilot:
+    wdir: ../..
+    cmd: python -m src.data_engineering.preprocessing.refine_regions --selection data/reports/df26_freeze_audit/audit/sample_inventory.csv --output data/df26/regions_v2_pilot
+    deps:
+      - src/data_engineering/preprocessing/refine_regions.py
+      - src/data_engineering/preprocessing/region_policy.py
+      - src/data_engineering/preprocessing/metadata.py
+      - data/bronze/manifests/bronze_manifest_df26.csv
+      - data/reports/df26_freeze_audit/audit/sample_inventory.csv
+      - data/df26/silver/face_metadata_json
+      - data/external/df26
+    outs:
+      - data/df26/regions_v2_pilot/manifest.csv:
+          persist: true
+      - data/df26/regions_v2_pilot/region_comparison.csv:
+          persist: true
+      - data/df26/regions_v2_pilot/silver/face_metadata_json:
+          persist: true
+      - data/df26/regions_v2_pilot/silver/face_metadata:
+          persist: true
+      - data/df26/regions_v2_pilot/mappings:
+          persist: true
+      - data/df26/regions_v2_pilot/checkpoints:
+          persist: true
+
+  smoke_manifest:
+    wdir: ../..
+    cmd: python -m eda.region_validation smoke-manifest --output data/df26/regions_v2_pilot/smoke_manifest.csv
+    deps:
+      - eda/region_validation.py
+      - data/df26/regions_v2_pilot/manifest.csv
+      - data/reports/df26_freeze_audit/audit/sample_inventory.csv
+    outs:
+      - data/df26/regions_v2_pilot/smoke_manifest.csv
+
+  smoke_features:
+    wdir: ../..
+    cmd: >-
+      env FEATURE_WORKERS=1 OPENCV_THREADS_PER_WORKER=1 OPENBLAS_NUM_THREADS=1
+      python -m src.data_engineering.pipeline gold
+      --manifest data/df26/regions_v2_pilot/smoke_manifest.csv
+      --metadata-dir data/df26/regions_v2_pilot/silver/face_metadata_json
+      --silver-dir data/df26/regions_v2_pilot/silver
+      --gold-dir data/df26/regions_v2_pilot/gold_smoke
+      --groups abcde --max-frames ${robust.max_frames} --sample-fps ${robust.sample_fps}
+      --temporal-min-points 3 --generate-missing-metadata false
+      --feature-workers 1 --opencv-threads-per-worker 1 --resume-feature-extraction true
+    deps:
+      - src/data_engineering/datasets/gold.py
+      - src/shared/features
+      - src/shared/masks.py
+      - src/shared/video.py
+      - data/df26/regions_v2_pilot/smoke_manifest.csv
+      - data/df26/regions_v2_pilot/silver/face_metadata_json
+    params:
+      - robust.max_frames
+      - robust.sample_fps
+    outs:
+      - data/df26/regions_v2_pilot/silver/frame_features:
+          persist: true
+      - data/df26/regions_v2_pilot/silver/video_features:
+          persist: true
+      - data/df26/regions_v2_pilot/silver/temporal_features:
+          persist: true
+      - data/df26/regions_v2_pilot/gold_smoke:
+          persist: true
+
+  robust_smoke:
+    wdir: ../..
+    cmd: >-
+      python -m src.data_engineering.datasets.robust
+      --reference data/df26/regions_v2_pilot/gold_smoke/gold_video_region_dataset.parquet
+      --frames-dir data/df26/regions_v2_pilot/silver/frame_features
+      --output data/df26/regions_v2_pilot/robust_gold
+    deps:
+      - src/data_engineering/datasets/robust.py
+      - src/shared/features/robust_temporal.py
+      - data/df26/regions_v2_pilot/gold_smoke
+      - data/df26/regions_v2_pilot/silver/frame_features
+    params:
+      - robust
+    outs:
+      - data/df26/regions_v2_pilot/robust_gold:
+          persist: true
+
+  fresh_pilot:
+    wdir: ../..
+    cmd: env OPENBLAS_NUM_THREADS=1 python -m eda.region_validation fresh --output data/df26/regions_v2_fresh
+    deps:
+      - eda/region_validation.py
+      - src/data_engineering/preprocessing/metadata.py
+      - src/data_engineering/preprocessing/region_policy.py
+      - src/shared/masks.py
+      - data/reports/df26_freeze_audit/audit/sample_inventory.csv
+      - models/face_detector.task
+      - models/image_segmenter.task
+      - experimentos/grupo_b/data/extracted/face_landmarker.task
+      - data/external/df26
+    outs:
+      - data/df26/regions_v2_fresh:
+          persist: true
+
+  native_mask_smoke:
+    wdir: ../..
+    cmd: env OPENBLAS_NUM_THREADS=1 python -m eda.region_validation native-smoke --candidate data/df26/regions_v2_fresh --output data/reports/df26_regions_v2
+    deps:
+      - eda/region_validation.py
+      - src/shared/features
+      - src/shared/masks.py
+      - data/df26/regions_v2_fresh
+    outs:
+      - data/reports/df26_regions_v2/native_frame_smoke.parquet
+      - data/reports/df26_regions_v2/native_frame_smoke.json
+
+  validate_smoke:
+    wdir: ../..
+    cmd: python -m src.data_engineering.datasets.robust_validation --candidate data/df26/regions_v2_pilot/robust_gold --output data/reports/df26_regions_v2/robust_validation.json
+    deps:
+      - src/data_engineering/datasets/robust_validation.py
+      - data/df26/regions_v2_pilot/robust_gold
+    metrics:
+      - data/reports/df26_regions_v2/robust_validation.json:
+          cache: false

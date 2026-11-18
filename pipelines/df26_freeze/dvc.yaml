@@ -1,0 +1,34 @@
+stages:
+  track_audit:
+    wdir: ../..
+    cmd: python -m eda.freeze_audit audit
+    deps:
+      - eda/freeze_audit.py
+      - eda/robust_comparison.py
+      - eda/df26_eda.py
+      - src/shared/core/paths.py
+      - data/df26/robust_v1/gold_training_dataset.parquet
+      - data/df26/silver/face_metadata_json
+      - data/external/df26
+    params:
+      - freeze_audit
+    outs:
+      - data/reports/df26_freeze_audit/audit:
+          persist: true
+
+  coverage_ablation:
+    wdir: ../..
+    cmd: python -m eda.freeze_audit compare
+    deps:
+      - eda/freeze_audit.py
+      - eda/robust_comparison.py
+      - eda/df26_eda.py
+      - src/ml/preprocessing.py
+      - data/df26/robust_v1/gold_training_dataset.parquet
+      - data/df26/robust_v1/temporal_support.parquet
+    params:
+      - robust
+      - freeze_audit
+    outs:
+      - data/reports/df26_freeze_audit/compare:
+          persist: true

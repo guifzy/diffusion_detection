@@ -34,8 +34,22 @@ from src.shared.core.version import PIPELINE_VERSION
 from src.shared.features.extractor import aggregate_video_region_features, build_video_features
 from src.shared.features.temporal import TEMPORAL_METADATA_COLUMNS, aggregate_region_temporal_features
 from src.data_engineering.preprocessing import extract_face_metadata, metadata_is_current
+from src.data_engineering.preprocessing.metadata import extraction_signature
 
 logger = logging.getLogger(__name__)
+
+
+def region_feature_fingerprint(signal_config, metadata_path):
+    digest = hashlib.sha256()
+    with Path(metadata_path).open('rb') as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(block)
+    shared = Path(__file__).resolve().parents[2] / 'shared'
+    frame_modules = [shared/'features'/name for name in
+                     ('common.py','extractor.py','group_a.py','group_b.py','group_c.py','group_d.py','group_e.py')]
+    frame_modules += [shared/'video.py',shared/'masks.py']
+    code = hashlib.sha256(b''.join(path.read_bytes() for path in frame_modules)).hexdigest()
+    return config_fingerprint({'signals': signal_config, 'metadata_sha256': digest.hexdigest(), 'frame_code':code})
 
 
 def _frame_features_are_current(path: Path, video_id: str, fingerprint: str) -> bool:
@@ -413,8 +427,12 @@ def build_gold_dataset(
         "temporal_min_points": temporal_min_points,
         "pipeline_version": PIPELINE_VERSION,
     }
-    feature_config_fingerprint = config_fingerprint(signal_config)
     execution_config_fingerprint = config_fingerprint(runtime_config)
+    expected_metadata_signature = (extraction_signature(max_frames=max_frames, sample_fps=sample_fps,
+        face_model_path=face_model_path, face_detector_model_path=face_detector_model_path,
+        segmenter_model_path=segmenter_model_path, max_faces=max_faces,
+        face_detection_confidence=face_detection_confidence, face_landmark_confidence=face_landmark_confidence)
+        if generate_missing_metadata else None)
     processable_rows = []
     tasks = []
     for _, row in catalog.iterrows():
@@ -425,7 +443,7 @@ def build_gold_dataset(
             continue
 
         metadata_path = metadata_path_for_video(video_path, metadata_dir, video_id)
-        if (overwrite_metadata or not metadata_is_current(metadata_path, video_id)) and generate_missing_metadata:
+        if (overwrite_metadata or not metadata_is_current(metadata_path, video_id, expected_metadata_signature)) and generate_missing_metadata:
             extract_face_metadata(
                 video_path,
                 metadata_path,
@@ -441,11 +459,12 @@ def build_gold_dataset(
                 face_landmark_confidence=face_landmark_confidence,
             )
 
-        if not metadata_is_current(metadata_path, video_id):
+        if not metadata_is_current(metadata_path, video_id, expected_metadata_signature):
             logger.warning("Skipping video with missing or stale metadata: %s", metadata_path)
             continue
         frame_path = silver_frame_features_path(video_path, silver_dir, video_id)
-        processable_rows.append((row, video_path, video_id, frame_path))
+        feature_config_fingerprint = region_feature_fingerprint(signal_config, metadata_path)
+        processable_rows.append((row, video_path, video_id, frame_path, feature_config_fingerprint))
         if not (runtime_config["resume_feature_extraction"] and _frame_features_are_current(frame_path, video_id, feature_config_fingerprint)):
             tasks.append({
                 "video_path": str(video_path), "metadata_path": str(metadata_path), "frame_path": str(frame_path),
@@ -467,7 +486,7 @@ def build_gold_dataset(
     temporal_part_paths = []
     static_to_compute = 0
     temporal_to_compute = 0
-    for row, video_path, video_id, frame_path in processable_rows:
+    for row, video_path, video_id, frame_path, feature_config_fingerprint in processable_rows:
         label = row.get("label")
         static_part_path = silver_video_feature_part_path(video_path, silver_dir, video_id)
         temporal_part_path = silver_temporal_feature_part_path(video_path, silver_dir, video_id)

@@ -56,3 +56,23 @@ def test_local_outlier_flag_preserves_value_and_zero_distinction():
     assert audit.iloc[0].n_zero_valid == 8
     assert flags.iloc[0].value == 100
     assert flags.iloc[0].degenerate_iqr
+
+
+def test_generator_periods_do_not_overwrite_other_saved_models(tmp_path):
+    from eda.robust_comparison import ridge
+
+    train = pd.DataFrame({'x': [0., 1., 2., 3.], 'target_label': ['Real', 'Real', 'Fake', 'Fake']})
+    test = pd.DataFrame({'x': [.5, 2.5]})
+    runs = [tmp_path / 'LTX_2.3_spatial', tmp_path / 'LTX_2.3_combined']
+    scores = []
+    for index, path in enumerate(runs):
+        altered = train.copy()
+        if index:
+            altered['target_label'] = ['Fake', 'Fake', 'Real', 'Real']
+        predicted, _, _ = ridge(altered, test, ['x'], path, {'min_coverage': .6}, 10.)
+        scores.append(predicted)
+    assert len(list(tmp_path.glob('*.json'))) == 2
+    assert len(list(tmp_path.glob('*.npz'))) == 2
+    for path, expected in zip(runs, scores):
+        np.testing.assert_allclose(predict_saved_scores(test, path), expected)
+    assert not np.allclose(scores[0], scores[1])

@@ -63,3 +63,36 @@ Resultados e congelamento: [relatorio da execucao](../docs/relatorio_robustez_df
 
 Os modulos de apresentacao permanecem em `docs/apresentacao_parcial/`;
 nenhuma criacao de PPTX ou PDF participa desta trilha.
+
+## Auditoria para congelamento
+
+O piloto posterior de correcao de ROIs esta em `region_validation.py` e
+`pipelines/df26_regions_v2/dvc.yaml`. A extracao nativa persiste mascaras reais;
+a migracao de JSON legado nao pode recupera-las e indica aproximacao por caixas.
+O notebook inclui os resultados e os casos de perfil perdidos, sem promover o
+piloto a benchmark final. Consulte o [relatorio comparativo](../docs/evolucao_metodo_regioes_v2.md).
+
+`freeze_audit.py` implementa auditoria visual deterministica de tracks e
+comparacao espacial/temporal com cobertura regional controlada, apenas no
+desenvolvimento. As anotacoes preliminares ficam em `reviews/df26_tracks_v1.csv`,
+fora dos relatorios regeneraveis; nao sao verdade-terreno independente.
+
+```bash
+dvc repro --single-item pipelines/df26_freeze/dvc.yaml:track_audit
+dvc repro --single-item pipelines/df26_freeze/dvc.yaml:coverage_ablation
+```
+
+Resultados: `data/reports/df26_freeze_audit/`. A Gold e a extracao original
+nao sao alteradas. O campo `outer_family` identifica a familia excluida do
+desenvolvimento interno, nao um teste sobre essa familia. A coorte de cobertura
+e condicional e tem retencao diferente entre classes. Falhas confirmadas de
+ROI e troca semantica de IDs bloqueiam o congelamento; detalhes e proximo
+escopo no [parecer](../docs/relatorio_auditoria_congelamento_df26.md).
+
+## Revisao independente antes do congelamento
+
+O [protocolo candidato](../docs/congelamento_metodo.md) e o
+[guia de anotacao regional](../docs/guia_revisao_regioes.md) documentam a etapa
+atual. O pacote local esta em `data/reviews/regions_v3_20261115/index.html`.
+Sua preparacao e avaliacao usam `python -m src.research.review`; nao alteram o
+notebook nem executam novamente a suite classificatoria completa.

@@ -1,0 +1,106 @@
+schema: '2.0'
+stages:
+  track_audit:
+    cmd: python -m eda.freeze_audit audit
+    deps:
+    - path: data/df26/robust_v1/gold_training_dataset.parquet
+      hash: md5
+      md5: 89208fa6dbb140861eff5c284c6438cd
+      size: 67276009
+    - path: data/df26/silver/face_metadata_json
+      hash: md5
+      md5: 0b1760e7dccd69e76f844e1ca1c53bc1.dir
+      size: 9671411066
+      nfiles: 2691
+    - path: data/external/df26
+      hash: md5
+      md5: d67feba727d059475d9719c876739c6a.dir
+      size: 3413782235
+      nfiles: 5393
+    - path: eda/df26_eda.py
+      hash: md5
+      md5: e57e0466ef24225038fd994a8e05d27e
+      size: 23282
+    - path: eda/freeze_audit.py
+      hash: md5
+      md5: 9e52a640f3c650c5585bb42ac007192b
+      size: 20725
+    - path: eda/robust_comparison.py
+      hash: md5
+      md5: 5e8ddab12db1819b35e6ffdde4cb597e
+      size: 14493
+    - path: src/shared/core/paths.py
+      hash: md5
+      md5: 8b74ed7b74f58f7dc4faa07aa3907165
+      size: 5049
+    params:
+      params.yaml:
+        freeze_audit:
+          seed: 26
+          short_per_stratum: 4
+          controls_per_stratum: 1
+          matched_frames: 25
+          min_temporal_fraction: 0.8
+          support_sensitivity:
+          - 8
+          - 10
+    outs:
+    - path: data/reports/df26_freeze_audit/audit
+      hash: md5
+      md5: 69d1f5fa15526a3431ee5d8355cf6715.dir
+      size: 35751843
+      nfiles: 40
+  coverage_ablation:
+    cmd: python -m eda.freeze_audit compare
+    deps:
+    - path: data/df26/robust_v1/gold_training_dataset.parquet
+      hash: md5
+      md5: 89208fa6dbb140861eff5c284c6438cd
+      size: 67276009
+    - path: data/df26/robust_v1/temporal_support.parquet
+      hash: md5
+      md5: 42b49df3a3cfbdf6efa926a01fb535c9
+      size: 12777565
+    - path: eda/df26_eda.py
+      hash: md5
+      md5: e57e0466ef24225038fd994a8e05d27e
+      size: 23282
+    - path: eda/freeze_audit.py
+      hash: md5
+      md5: 9e52a640f3c650c5585bb42ac007192b
+      size: 20725
+    - path: eda/robust_comparison.py
+      hash: md5
+      md5: 5e8ddab12db1819b35e6ffdde4cb597e
+      size: 14493
+    - path: src/ml/preprocessing.py
+      hash: md5
+      md5: 813128fe91f732f61cb1dee3609b0451
+      size: 3538
+    params:
+      params.yaml:
+        freeze_audit:
+          seed: 26
+          short_per_stratum: 4
+          controls_per_stratum: 1
+          matched_frames: 25
+          min_temporal_fraction: 0.8
+          support_sensitivity:
+          - 8
+          - 10
+        robust:
+          max_frames: 25
+          sample_fps: 5.0
+          min_support: 6
+          gap_factor: 1.5
+          min_coverage: 0.6
+          inner_folds: 3
+          bootstrap_repeats: 500
+          seed: 26
+          clip: 10.0
+    outs:
+    - path: data/reports/df26_freeze_audit/compare
+      hash: md5
+      md5: fa0f771d428e4bff59d8ee37a22e448d.dir
+      size: 17398141
+      nfiles: 333
