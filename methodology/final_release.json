@@ -1,0 +1,20 @@
+{
+  "status": "approved",
+  "reviewed_candidate": "699a3db",
+  "date": "2026-11-30",
+  "scope": "Held-out clips and generator family; no identity, source-recording or profile robustness claim.",
+  "backup_exception": "Owner accepts same-host loss risk. Verified copies in WSL and on Windows C: are not off-host disaster recovery.",
+  "private_archive_sha256": "c412be45dab3153908fd4b7be0ce2282716976ec30c579d136a98fbebbecc7da",
+  "execution_order": "Materialize first. Review coverage and failures before a separate scoring decision.",
+  "sha256": {
+    "data/bronze/manifests/bronze_manifest_df26.csv": "afda1e73552ece759e4f3e66451bd3036de4918a00102926dfa8af40c57e832d",
+    "methodology/protocol.json": "e8bb30fa817f40ea482523d41b4d5281243eec4b9e42b90ad9944fa14c5648f1",
+    "docs/inventario_sinais_atual.csv": "bcbe2e38d298ff3dc8f2b3666d389166f0b50585f8588aaaad01d6b58055037b",
+    "requirements-method.lock": "b93d1c5a73bf3df369ae10c9a934d86210c18433c11b7638001be3dd6d61295e",
+    "pipelines/df26/dvc.lock": "539eda28fa859002f337e28776887b24b06448d39af82d5f631dee33c2ce8457",
+    "docs/protocolo_temporal_e_revisao_parcial.md": "b8d185a2203d17637c35a2254c623d8b497f019e6872bde770603a8a63e66b90",
+    "models/face_detector.task": "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f",
+    "experimentos/grupo_b/data/extracted/face_landmarker.task": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
+    "models/image_segmenter.task": "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b"
+  }
+}

@@ -9,6 +9,15 @@ robustez v1 e das regioes v2. O artigo `.tex` e seu PDF nao foram alterados.
 
 #### Parecer de revisao anterior a liberacao
 
+**Liberacao de 30/11/2026 (posterior ao parecer abaixo).** O autor aceitou
+explicitamente o risco de manter as copias verificadas no mesmo computador.
+Com esta excecao ao requisito de backup fora do host, fica aprovada a
+candidata 699a3db no escopo cientifico registrado. O commit que adiciona
+`methodology/final_release.json` identifica a versao congelada. A autorizacao
+operacional desta etapa e materializar as bases; pontuar o teste permanece
+uma etapa separada, apos revisar cobertura e falhas. O aceite do risco nao
+constitui evidencia de recuperacao fora do host.
+
 **Decisao de escopo para a candidata revisada:** manter a comparacao
 espacial versus espacial + temporal por clipe reservado e familia geradora
 retida do treino. Nao ha reivindicacao de independencia por pessoa/gravacao,
