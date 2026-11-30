@@ -94,6 +94,20 @@ def test_perfect_empty_face_review_cannot_pass_profile_or_tracking_gates(tmp_pat
     assert result['status']=='review_requires_follow_up'
     assert not result['gates']['profile'] and not result['gates']['tracking']
     assert result['mean_person_dice']==1.
+    official=(tmp_path/'review_result.json').read_bytes()
+    annotations['frames'][0]['reviewed']=False
+    (tmp_path/'annotations.json').write_text(json.dumps(annotations))
+    partial=evaluate(tmp_path,tmp_path/'annotations.json',partial=True)
+    assert partial['status']=='partial_descriptive_only' and 'gates' not in partial
+    assert partial['excluded']==['V1_F0'] and partial['validation_frames']==0
+    assert partial['mean_person_dice'] is None and partial['fn']==0
+    assert (tmp_path/'review_result.json').read_bytes()==official
+    with pytest.raises(ValueError,match='Unreviewed'):
+        evaluate(tmp_path,tmp_path/'annotations.json')
+    annotations['frames'][0]['sha256']='wrong'
+    (tmp_path/'annotations.json').write_text(json.dumps(annotations))
+    with pytest.raises(ValueError,match='inventory'):
+        evaluate(tmp_path,tmp_path/'annotations.json',partial=True)
     image.write_bytes(b'changed')
     with pytest.raises(ValueError,match='image changed'):evaluate(tmp_path,tmp_path/'annotations.json')
 

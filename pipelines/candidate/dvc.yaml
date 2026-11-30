@@ -1,0 +1,18 @@
+stages:
+  development_batch:
+    wdir: ../..
+    cmd: python -m src.data_engineering.candidate_batch
+    deps:
+      - src
+      - methodology/protocol.json
+      - methodology/batch_development_v1.txt
+      - requirements-method.lock
+      - docs/inventario_sinais_atual.csv
+      - models/face_detector.task
+      - models/image_segmenter.task
+      - experimentos/grupo_b/data/extracted/face_landmarker.task
+      - data/bronze/manifests/bronze_manifest_df26.csv
+      - data/external/df26/real/Direct_to_Camera_Casual/oi7xrpgTLO4_13_0to270.mp4
+      - data/external/df26/fake/Direct_to_Camera_Casual/Wan_2.2_14b_i2v/oi7xrpgTLO4_13_0to270.mp4
+    outs:
+      - data/df26/candidate_batch_v1/export

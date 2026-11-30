@@ -69,6 +69,11 @@ def selection(manifest, inventory, spec):
 def prepare(output, manifest=ROOT/'data/bronze/manifests/bronze_manifest_df26.csv',
             inventory=ROOT/'data/reports/df26_freeze_audit/audit/sample_inventory.csv'):
     spec = load_protocol()
+    selected = selection(pd.read_csv(manifest), pd.read_csv(inventory, usecols=['case_id','video_id']), spec)
+    return _prepare_selected(output,spec,selected)
+
+
+def _prepare_selected(output,spec,selected):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     digest = protocol_hash(spec)
@@ -76,7 +81,6 @@ def prepare(output, manifest=ROOT/'data/bronze/manifests/bronze_manifest_df26.cs
     if marker.exists() and protocol_hash(json.loads(marker.read_text())) != digest:
         raise ValueError('Protocol changed: create a separate packet directory')
     write_json(spec, marker)
-    selected = selection(pd.read_csv(manifest), pd.read_csv(inventory, usecols=['case_id','video_id']), spec)
     selected.to_csv(output/'private/selection.csv', index=False)
     public, private = [], []
     cv2.setNumThreads(1)
@@ -200,7 +204,7 @@ def validate_annotations(packet, annotations):
     return result
 
 
-def evaluate(output, annotations):
+def evaluate(output, annotations, *, partial=False):
     output=Path(output)
     packet=json.loads((output/'packet.json').read_text())
     predictions=json.loads((output/'private/predictions.json').read_text())
@@ -213,11 +217,25 @@ def evaluate(output, annotations):
     for frame in packet['frames']:
         if sha256(output/frame['image'])!=frame['sha256']:
             raise ValueError('Review image changed')
-    reviewed=validate_annotations(packet,json.loads(Path(annotations).read_text()))
+    labels=json.loads(Path(annotations).read_text())
+    if partial:
+        hashes={f['image_id']:f['sha256'] for f in packet['frames']}
+        rows=labels['frames']
+        if (len(rows)!=len(hashes) or {r['image_id'] for r in rows}!=set(hashes)
+                or any(r.get('sha256')!=hashes[r['image_id']] or type(r.get('reviewed')) is not bool for r in rows)):
+            raise ValueError('Invalid inventory for partial review')
+        keep={r['image_id'] for r in rows if r['reviewed']}
+        reviewed=validate_annotations(dict(packet,frames=[f for f in packet['frames'] if f['image_id'] in keep]),
+                                      dict(labels,frames=[r for r in rows if r['reviewed']]))
+    else:
+        reviewed=validate_annotations(packet,labels)
     tp=fp=fn=profile_tp=profile_n=switches=transitions=fragmentations=0
     dice=[]; per_video={}; previous={}
     for prediction in predictions['frames']:
         if prediction['role']!='validation':
+            continue
+        if prediction['image_id'] not in reviewed:
+            previous={key:val for key,val in previous.items() if key[0]!=prediction['video']}
             continue
         human=reviewed[prediction['image_id']]
         gt,pred=human['faces'],prediction['faces']
@@ -266,19 +284,30 @@ def evaluate(output, annotations):
                 observed_id_switches=switches,matched_adjacent_transitions=transitions,
                 observed_reacquisitions=fragmentations,gates=gates,per_video=per_video,
                 caveat='Pilot acceptance only; frames are clustered, no population-generalization or publication-readiness proof')
-    write_json(report,output/'review_result.json')
+    if partial:
+        frames=predictions['frames']
+        valid=[f for f in frames if f['role']=='validation']
+        kept=[f for f in valid if f['image_id'] in reviewed]
+        report.update(status='partial_descriptive_only',reviewed_frames=len(reviewed),
+                      planned_frames=len(frames),validation_frames=len(kept),planned_validation=len(valid),
+                      masks_scored=len(dice),excluded=[f['image_id'] for f in frames if f['image_id'] not in reviewed],
+                      validation_by_video={v:dict(planned=sum(f['video']==v for f in valid),
+                        reviewed=sum(f['video']==v for f in kept),source_key=next(f['source_key'] for f in valid if f['video']==v))
+                        for v in sorted({f['video'] for f in valid})})
+        report.pop('gates')
+    write_json(report,output/('partial_review_result.json' if partial else 'review_result.json'))
     return report
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('command',choices=['prepare','evaluate'])
+    parser.add_argument('command',choices=['prepare','evaluate','partial'])
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--annotations',type=Path)
     args=parser.parse_args()
-    if args.command=='evaluate' and args.annotations is None:
+    if args.command!='prepare' and args.annotations is None:
         parser.error('--annotations is required for evaluation')
-    result=prepare(args.output) if args.command=='prepare' else evaluate(args.output,args.annotations)
+    result=prepare(args.output) if args.command=='prepare' else evaluate(args.output,args.annotations,partial=args.command=='partial')
     print(json.dumps(result,indent=2))
 
 

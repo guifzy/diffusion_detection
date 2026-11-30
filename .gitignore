@@ -47,3 +47,7 @@ docs/apresentacao_parcial/
 !docs/apresentacao_parcial/gerar_roteiro.py
 
 **/.ipynb_checkpoints/
+
+# Private reviewer exports: preserved in the local research archive, not Git.
+/anotacoes_regioes.json
+/anotacoes_perfil_v1.json

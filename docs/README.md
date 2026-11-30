@@ -1,5 +1,8 @@
 # Pipeline de Engenharia de Dados para Detecção de Vídeos Gerados por IA
 
+Plano de consolidacao: [regioes, classificador e artigo final](plano_regioes_classificacao_paper.md).
+Etapa inicial em andamento: [revisao humana e timestamps](execucao_etapa1_regioes_timestamps.md).
+
 Candidata atual: [protocolo e prontidao para congelamento](congelamento_metodo.md),
 com [guia de revisao humana](guia_revisao_regioes.md). Ainda nao congelada.
 O registro da [evolucao regional v2](evolucao_metodo_regioes_v2.md) e historico.

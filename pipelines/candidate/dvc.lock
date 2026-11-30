@@ -1,0 +1,58 @@
+schema: '2.0'
+stages:
+  development_batch:
+    cmd: python -m src.data_engineering.candidate_batch
+    deps:
+    - path: data/bronze/manifests/bronze_manifest_df26.csv
+      hash: md5
+      md5: 0174aef41311c13c4e00b465ffd03117
+      size: 1696814
+    - path: 
+        data/external/df26/fake/Direct_to_Camera_Casual/Wan_2.2_14b_i2v/oi7xrpgTLO4_13_0to270.mp4
+      hash: md5
+      md5: 17ea70132e3ccec3c6d484b88719818e
+      size: 413895
+    - path: 
+        data/external/df26/real/Direct_to_Camera_Casual/oi7xrpgTLO4_13_0to270.mp4
+      hash: md5
+      md5: 7f5cc95dca8d16017f3f9f8f3cb20c37
+      size: 1836896
+    - path: docs/inventario_sinais_atual.csv
+      hash: md5
+      md5: d0bc3a1e93ad0f342e2ba2dbbd39b3b8
+      size: 171679
+    - path: experimentos/grupo_b/data/extracted/face_landmarker.task
+      hash: md5
+      md5: b0e7274907a1644404fef66b28dd6d85
+      size: 3758596
+    - path: methodology/batch_development_v1.txt
+      hash: md5
+      md5: 972167bbf00f30676716553d553b385f
+      size: 135
+    - path: methodology/protocol.json
+      hash: md5
+      md5: 5f5a50fdcc04f5543fcdb546fe07baeb
+      size: 3891
+    - path: models/face_detector.task
+      hash: md5
+      md5: a3dd6ec31725290770b97cec0cbf94c9
+      size: 229746
+    - path: models/image_segmenter.task
+      hash: md5
+      md5: 3b2e3e1cfc7d31538caf00ff4e0fba8c
+      size: 249537
+    - path: requirements-method.lock
+      hash: md5
+      md5: 1e30672896e77227ccf194b88521480d
+      size: 712
+    - path: src
+      hash: md5
+      md5: e2921082b1dd7157992ac298a8599c4c.dir
+      size: 1235031
+      nfiles: 175
+    outs:
+    - path: data/df26/candidate_batch_v1/export
+      hash: md5
+      md5: e77759b344da0070e1ccdb02c68572ee.dir
+      size: 174571
+      nfiles: 3

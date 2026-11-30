@@ -35,17 +35,24 @@ def record(output, packet):
         raise ValueError('Review packet differs from the candidate protocol')
     review=packet/'review_result.json'
     review_info=json.loads(review.read_text()) if review.exists() else None
+    timestamp_path=output/'timestamps_20261123/summary.json'
+    timestamp_info=json.loads(timestamp_path.read_text()) if timestamp_path.exists() else None
+    if timestamp_info and (timestamp_info['packet_id']!=binding['packet_id'] or
+                           timestamp_info['protocol_sha256']!=protocol_hash(spec) or
+                           timestamp_info.get('code_sha256')!=sha256(ROOT/'src/research/timestamp_audit.py')):
+        timestamp_info={'status':'stale_evidence_reaudit_required'}
     # A saved report alone is insufficient: recompute from the actual human labels
     # when supplied later; this command never grants a scientific release.
     status=dict(protocol_sha256=protocol_hash(spec),source_and_models_sha256=source_sha,
                 checksums=checksums,packet_id=binding['packet_id'],review_result=review_info,
+                timestamp_pilot=timestamp_info,
                 technical_tests=test_result(output/'tests_development.xml'),
                 clean_environment_tests=test_result(output/'tests_clean_environment.xml'),
                 git_head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
                 worktree_dirty=bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).strip()),
                 status='candidate_not_frozen',
                 pending=['Independent human annotation and source-bound evaluation',
-                         'Check native presentation timestamps/CFR assumptions before final temporal release',
+                         'Extend native timestamp validation beyond the review pilot before final temporal release',
                          'Commit reviewed protocol/code and verify backup of data/model artifacts',
                          'Approve final experiment suite; no final classifier benchmark has been run'],
                 note='Passing pilot ROI thresholds does not establish detection generalization or publication readiness')

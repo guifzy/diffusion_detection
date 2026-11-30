@@ -25,7 +25,10 @@ class RobustPreprocessor:
             if availability.eq("commercial").any() or not eligible.fillna(False).astype(str).str.lower().isin(["true", "1"]).all():
                 raise ValueError("Evaluation-only data cannot fit preprocessing or a detector")
         numeric = frame.replace([np.inf, -np.inf], np.nan)
-        self.columns_ = [c for c in numeric if numeric[c].notna().mean() >= self.min_coverage and numeric[c].nunique() > 1]
+        # For numeric predictors, two distinct observed values are equivalent
+        # to different finite extrema; reduce by column without a Python loop.
+        retain = numeric.notna().mean().ge(self.min_coverage) & numeric.max().gt(numeric.min())
+        self.columns_ = numeric.columns[retain].tolist()
         selected = numeric[self.columns_]
         self.median_ = selected.median()
         self.q1_, self.q3_ = selected.quantile(.25), selected.quantile(.75)
