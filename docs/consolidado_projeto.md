@@ -554,6 +554,8 @@ O IC contém zero: o contraste primário é **inconclusivo**. Os derivados tempo
 
 ## 13. Plano do artigo e como popular cada seção
 
+> **Plano detalhado pós-benchmark:** `docs/plano_atualizacao_artigo_resultados.md` (seção por seção, com a explicação mínima de cada fórmula, sinal, métrica, figura e tabela). Esta seção 13 permanece como resumo.
+
 ### 13.1. Restrição do autor
 
 `artigo_estrutura_inicial.tex`, seu PDF e os componentes da figura **permanecem intactos**. Mudanças exigem proposta por seção aprovada pelo autor; compilar o PDF só depois de aprovar o fonte. Nada neste documento autoriza edição.
@@ -648,5 +650,8 @@ Teste com ambas as classes sem sobreposição indevida; cobertura regional docum
 | `estrutura_artigo.md`, `plano_atualizacao_artigo.md` | 3, 13 |
 | `apresentacao_parcial/README.md` e `roteiro.md` | 3.1, 12, 15 (slides: 56; mapas forenses de um frame; sem desempenho fictício) |
 | `emenda_metricas_limiar.md` (novo, 01/12/2026) | 1, 5.4, 5.5, 6.6, 6.7, 14 |
+| `emenda_modelos_sensibilidade.md` (proposta, pendente de aprovação, 01/12/2026) | sensibilidade pós-hoc ao classificador (logística, RF, boosting) |
+| `figuras_resultados/` (README, manifest; gerado por `methodology/make_figures.py`) | figuras F2–F13, V1 e tabelas T1–T9 para slides e artigo |
+| `plano_atualizacao_artigo_resultados.md` (novo, 01/12/2026) | 13 (plano por seção pós-benchmark, escopo real, explicações mínimas, figuras, tabelas e plano de slides) |
 | `consolidado_projeto.md` (este arquivo) | Fonte de síntese; **não** substitui os originais citados pelo marcador |
 | Execução de 30/11–01/12 (conversa de trabalho) e nota em `congelamento_metodo.md` | 6.8, 11.6 |
