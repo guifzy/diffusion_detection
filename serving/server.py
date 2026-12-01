@@ -7,6 +7,7 @@
     GET  /model       model card
     GET  /api/demo    galeria pre-computada (sem reprocessar)
     POST /predict     video no corpo (raw) -> JSON; resultado em cache por SHA-256
+    POST /predict?normalize=1   (experimental) primeiros 5 s a 24 fps antes de analisar
 
 Demonstracao: o escore nao tem limiar operacional validado (ver model_card.json).
 """
@@ -51,24 +52,27 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, dict(error='not found'))
 
     def do_POST(self):
-        if self.path != '/predict':
+        route, _, query = self.path.partition('?')
+        if route != '/predict':
             return self._send(404, dict(error='not found'))
+        normalize = 'normalize=1' in query
         size = int(self.headers.get('Content-Length') or 0)
         if not 0 < size <= MAX_BYTES:
             return self._send(400, dict(error=f'envie o video como corpo bruto (1..{MAX_BYTES} bytes)'))
         body = self.rfile.read(size)
         digest = hashlib.sha256(body).hexdigest()
-        if digest in DEMO or digest in RUNTIME:
-            return self._send(200, dict((DEMO.get(digest) or RUNTIME[digest]), cached=True))
+        key = digest + ('+norm' if normalize else '')
+        if (not normalize and digest in DEMO) or key in RUNTIME:
+            return self._send(200, dict((DEMO.get(digest) if not normalize and digest in DEMO else RUNTIME[key]), cached=True))
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'upload.mp4'
             path.write_bytes(body)
             try:
                 with LOCK:
-                    result = analyze(path, MODEL)
+                    result = analyze(path, MODEL, normalize)
             except Exception as exc:  # entradas que falham o pre-teste temporal sao reportadas, nao escondidas
                 return self._send(422, dict(error=type(exc).__name__, detail=str(exc)[:500]))
-        RUNTIME[digest] = result
+        RUNTIME[key] = result
         self._send(200, dict(result, cached=False))
 
     def log_message(self, fmt, *args):

@@ -31,6 +31,7 @@ small,.mut{color:var(--mut)}#status{margin-top:10px;color:var(--mut)}
   <div id="drop">Arraste um vídeo aqui ou clique para escolher (MP4, até 200 MB)</div>
   <input id="file" type="file" accept="video/*" hidden>
   <video id="preview" controls hidden></video>
+  <p><label><input type="checkbox" id="norm"> Padronizar para 24 fps e 5 s antes de analisar <small>(experimental: o treino não passou por isso)</small></label></p>
   <p><button id="go" disabled>Analisar</button> <span id="status"></span></p>
 </div>
 
@@ -60,7 +61,7 @@ function show(r,source){
   $('b-ens').style.width=pct(r.ensemble_probability_fake);$('p-ens').textContent=pct(r.ensemble_probability_fake);
   $('members').innerHTML=Object.entries(r.members).map(([k,v])=>`<div class="row"><span>${names[k]||k}</span><div class="bar"><i style="width:${pct(v)}"></i></div><span>${pct(v)}</span></div>`).join('');
   const e=r.encoding;
-  $('enc').textContent=e?`Arquivo: ${e.fps} fps · ${e.duration_s} s · ${e.bits_per_pixel} bits/pixel`:'';
+  $('enc').textContent=(e?`Arquivo original: ${e.fps} fps · ${e.duration_s} s · ${e.bits_per_pixel} bits/pixel`:'')+(r.normalized?` · analisado após padronizar para ${r.normalized.fps} fps e ${r.normalized.seconds} s`:'');
   let w=(r.warnings||[]).map(t=>`<div class="warn">${t}</div>`);
   if(e&&e.matches_open_generator_encoding)w.unshift('<div class="warn"><b>Atenção:</b> este arquivo tem a codificação típica dos geradores abertos do treino (duração e taxa de bits). O modelo pode estar usando o formato do arquivo, não o conteúdo.</div>');
   $('warnings').innerHTML=w.join('');
@@ -75,7 +76,7 @@ $('go').onclick=async()=>{
   $('go').disabled=true;const t0=Date.now();
   const tick=setInterval(()=>$('status').textContent=`Extraindo sinais… ${Math.round((Date.now()-t0)/1000)} s (cerca de 1 min por vídeo)`,500);
   try{
-    const res=await fetch('/predict',{method:'POST',headers:{'Content-Type':'video/mp4'},body:file});
+    const res=await fetch('/predict'+($('norm').checked?'?normalize=1':''),{method:'POST',headers:{'Content-Type':'video/mp4'},body:file});
     const r=await res.json();
     if(!res.ok){$('status').textContent=`Vídeo recusado: ${r.detail||r.error}`;return}
     show(r,r.cached?'Resultado em cache (mesmo arquivo já analisado)':`Processado em ${r.elapsed_s} s`);$('status').textContent='';
