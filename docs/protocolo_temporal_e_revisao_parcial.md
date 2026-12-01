@@ -1,5 +1,7 @@
 # Decisões anteriores à execução definitiva
 
+> **Status em 01/12/2026: documento histórico.** O método foi congelado (`595b587`), pontuado em 01/12/2026 e complementado pelas Emendas 1 e 2. O texto abaixo preserva o que era verdade na data em que foi escrito; afirmações como "não congelado" ou "ainda não executado" valem só para essa data. **Fonte de verdade atual:** [consolidado_projeto.md](consolidado_projeto.md).
+
 Estado: desenho definido para a próxima suíte, não autorização para acessar
 o teste. Este adendo não altera o hash do protocolo do pacote humano. Deve
 acompanhar o código e o protocolo base na versão de liberação.

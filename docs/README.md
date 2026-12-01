@@ -1,5 +1,7 @@
 # Pipeline de Engenharia de Dados para Detecção de Vídeos Gerados por IA
 
+> **Estado em 01/12/2026 (leia primeiro).** Método congelado (`595b587`) e pontuado; Emendas 1 (métricas e limiar) e 2 (sensibilidade ao classificador, pós-hoc) executadas. Resultado primário: Δ AUROC +0,008, IC 95% −0,043 a +0,055 (inconclusivo). Fonte de verdade: [consolidado_projeto.md](consolidado_projeto.md). Plano do artigo e dos slides: [plano_atualizacao_artigo_resultados.md](plano_atualizacao_artigo_resultados.md). Figuras e tabelas: [figuras_resultados/README.md](figuras_resultados/README.md). Resultados da Emenda 2: [resultados_emenda2_sensibilidade.md](resultados_emenda2_sensibilidade.md). As afirmações de "ainda não congelada" e os planos abaixo são **históricos**.
+
 Plano de consolidacao: [regioes, classificador e artigo final](plano_regioes_classificacao_paper.md).
 Etapa inicial em andamento: [revisao humana e timestamps](execucao_etapa1_regioes_timestamps.md).
 

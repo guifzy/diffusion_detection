@@ -1,5 +1,7 @@
 # Estrutura proposta e avaliação de viabilidade do artigo
 
+> **Status em 01/12/2026: documento histórico.** O método foi congelado (`595b587`), pontuado em 01/12/2026 e complementado pelas Emendas 1 e 2. O texto abaixo preserva o que era verdade na data em que foi escrito; afirmações como "não congelado" ou "ainda não executado" valem só para essa data. **Fonte de verdade atual:** [consolidado_projeto.md](consolidado_projeto.md).
+
 > Avaliação realizada em 26 de setembro de 2026 sobre o commit `d639fb2`.
 > Este documento é um plano de pesquisa e redação. Ele não apresenta resultados
 > experimentais ainda inexistentes.

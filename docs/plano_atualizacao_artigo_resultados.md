@@ -261,7 +261,7 @@ Para o limiar (T-Youden e T-FPR5), explicar: obtido só com escores **fora da do
 
 ## 4. Figuras e tabelas
 
-Para cada figura: **objetivo, dados, construção, o que a legenda e o texto devem explicar, leitura correta, armadilha**. Todas geradas por script a partir dos artefatos versionados; nenhuma foi produzida ainda.
+Para cada figura: **objetivo, dados, construção, o que a legenda e o texto devem explicar, leitura correta, armadilha**. Todas geradas por `methodology/make_figures.py` a partir dos artefatos versionados (já produzidas em `docs/figuras_resultados/`, que traz README com o que mostra, como ler e o limite de cada item).
 
 ### Figuras
 
@@ -279,6 +279,9 @@ Para cada figura: **objetivo, dados, construção, o que a legenda e o texto dev
 | **F10** | Controle Q vs spatial vs combined (AUROC por fold) | Barras agrupadas | O que Q mede e por que importa | Concluir que Q explica tudo |
 | **F11** | Cobertura regional e suporte de descritores (porcentagem de vídeos por região; colunas retidas) | Barras e uma tabela anexa | Por que NaN não vira zero | Sugerir que cobertura = qualidade da região |
 | **F12** (apêndice) | Distribuição dos escores por classe e fold (histogramas) com o limiar | Histogramas sobrepostos | Como o limiar divide as classes | Ler como probabilidade |
+| **V1** | Par real × falso por família aberta, com o vídeo: quadros com regiões, série do descritor, mediana espacial, \|d1\| e mediana temporal, escore contra o limiar | Exemplo escolhido às cegas (menor SHA256), valores conferidos com a Gold | Como se passa do quadro ao resumo espacial e temporal e ao escore | Tratar o exemplo como típico; ele pode mostrar erro |
+| **F14** (apêndice, pós-hoc) | AUROC por fold e modelo (Ridge, logística, RF, boosting) nos dois braços | Pontos com IC | Que é sensibilidade pós-hoc e o Ridge segue principal | Eleger "melhor modelo" |
+| **F15** (pós-hoc) | ΔAUROC (combinado − espacial) por modelo, abertas e comerciais | Forest plot | Linear e RF não separam nas abertas; boosting separa | Tratar como confirmatório |
 | **F13** (opcional, exploratório) | Validação interna B1 vs B3 (Δ +0,043 a +0,060) lado a lado com o teste externo | Dois painéis | Por que a diferença entre protocolos importa | Apresentar como resultado principal |
 
 ### Tabelas
@@ -294,7 +297,10 @@ Para cada figura: **objetivo, dados, construção, o que a legenda e o texto dev
 | **T7** | O que foi executado e o que não foi (substitui a tabela de experimentos mínimos) | este plano, seção 7 |
 | **T8** | Comerciais por gerador, com a ressalva de análise secundária | `metrics.csv` |
 | **T9** (apêndice) | Cobertura por região, classe e família | `coverage.csv` |
-| **T10** (apêndice) | Revisão humana e auditoria de timestamps | revisão regional, auditoria temporal |
+| **T10** (apêndice) | Sensibilidade ao classificador: AUROC macro por grupo, braço e modelo (pós-hoc) | `model_sensitivity/metrics.csv` |
+| **T11** (apêndice) | Sensibilidade: AUROC, TPR, TNR e acurácia balanceada por fold e modelo | idem |
+| **T12** (apêndice) | Hiperparâmetros escolhidos por fold, braço e modelo | `selected_hyperparameters.csv` |
+| **T13** (apêndice) | Revisão humana e auditoria de timestamps | revisão regional, auditoria temporal |
 
 ## 5. Storyline dos resultados (ordem de leitura)
 
@@ -305,7 +311,8 @@ Para cada figura: **objetivo, dados, construção, o que a legenda e o texto dev
 5. Em FPR baixo e com limiar transferido, o desempenho é moderado e incerto (F7, F8, T6).
 6. Nos comerciais, a generalização é heterogênea e o limiar se desloca (F9, T8).
 7. O controle de disponibilidade mostra um atalho pequeno, mas não nulo (F10).
-8. O que não foi testado fica explícito (T7, seção 8 do artigo).
+8. Sensibilidade pós-hoc ao classificador (F14, F15, T10 a T12): linear e RF repetem o inconclusivo; o boosting separa os braços de forma desigual entre geradores e o limiar não transfere. Apêndice, rotulado como pós-hoc.
+9. O que não foi testado fica explícito (T7, seção 8 do artigo).
 
 ## 6. Números citáveis e origem
 
@@ -321,6 +328,9 @@ Para cada figura: **objetivo, dados, construção, o que a legenda e o texto dev
 | Comerciais macro | 0,696 spatial, 0,769 combined, 0,641 Q | `metrics.csv` |
 | Revisão humana | 150/186 frames; face 115 TP, 3 FP, 0 FN; Dice 0,9844; 0 trocas de ID | revisão regional |
 | Timestamps | 124 vídeos compatíveis com frame/FPS | auditoria temporal |
+| Sensibilidade (pós-hoc), abertas | Δ combined − spatial: Ridge +0,008, logística +0,004, RF +0,011, boosting +0,077 [+0,020; +0,130] | `model_sensitivity/arm_deltas.csv` |
+| Sensibilidade (pós-hoc), comerciais | Δ: Ridge +0,073, logística +0,107, RF +0,141, boosting +0,220; AUROC combinado RF 0,841, boosting 0,874 | idem |
+| Limiar do boosting nos comerciais | TPR 0,146, TNR 0,965, acurácia balanceada 0,556 (AUROC 0,874) | `model_sensitivity/metrics.csv` |
 
 ## 7. Escopo real (base da tabela T7)
 
@@ -403,9 +413,12 @@ Cada slide traz uma **mensagem única**, o que mostrar, a explicação mínima a
 | 15 | Limiar e operação | Moderado em FPR baixo | F7 ROC, F8 matrizes de confusão, T6 (TPR@FPR 5% 0,406 × 0,243) | O que é limiar do treino; 1/57 de resolução | `confusion.csv`, `thresholds.csv` |
 | 16 | Geradores comerciais | Generalização heterogênea | F9 e T8: Kling 0,511, Grok 0,584, Veo 0,857, Wan 2.6 0,832 (spatial) | Deslocamento de limiar; Wan 2.6 próximo do Wan 2.2; análise secundária | `metrics.csv` |
 | 17 | Controle de atalho | Disponibilidade carrega algum sinal | F10: Q 0,53–0,72 | O que Q mede; não explica o resultado | `metrics.csv` |
+| 17b | Sensibilidade ao classificador (pós-hoc) | Linear e RF repetem o inconclusivo; o boosting separa, desigualmente | F15 (Δ por modelo) e F14 (por gerador); T10 | Que é pós-hoc, que o Ridge é o principal e que o limiar do boosting não transfere (TPR 0,146 nos comerciais) | `model_sensitivity/` |
 | 18 | Limites | O que não afirmamos | Lista curta: clipe e família (não pessoa), sem perfil, sem perturbações, sem calibração, domínio de fala | Por que cada limite existe | consolidado 12 |
 | 19 | Conclusão | Respostas às RQs | Tabela da seção 1 | — | seção 1 |
 | 20 | Próximos passos | Do protocolo ao artigo | Artigo e trabalho futuro | — | — |
+
+**Exemplo com vídeo:** o slide 9 pode usar V1 (par real × falso com quadros, série, mediana, \|d1\| e escore); o slide 14 pode usar também V1 do Wan 2.2.
 
 **Apêndice (opcional):** catálogo completo de sinais (T3); parâmetros congelados (T4); revisão humana e auditoria de timestamps (T10); métricas por gerador (T8); resultados de desenvolvimento B0–B3 (F13, rotulado como exploratório); referências.
 

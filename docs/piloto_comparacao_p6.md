@@ -1,5 +1,7 @@
 # P6: comparacao exploratoria das representacoes regionais
 
+> **Status em 01/12/2026: documento histórico.** O método foi congelado (`595b587`), pontuado em 01/12/2026 e complementado pelas Emendas 1 e 2. O texto abaixo preserva o que era verdade na data em que foi escrito; afirmações como "não congelado" ou "ainda não executado" valem só para essa data. **Fonte de verdade atual:** [consolidado_projeto.md](consolidado_projeto.md).
+
 Escopo desta execucao: desenvolvimento apenas, com duas rodadas de tres
 origens cada, uma por cenario em cada rodada. Cada origem tem um real e um
 falso aberto. Os tres pares anteriores sao reutilizados; a segunda rodada

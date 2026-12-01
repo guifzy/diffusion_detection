@@ -1,5 +1,7 @@
 # Relatório da EDA DF26 revisada
 
+> **Status em 01/12/2026: documento histórico.** O método foi congelado (`595b587`), pontuado em 01/12/2026 e complementado pelas Emendas 1 e 2. O texto abaixo preserva o que era verdade na data em que foi escrito; afirmações como "não congelado" ou "ainda não executado" valem só para essa data. **Fonte de verdade atual:** [consolidado_projeto.md](consolidado_projeto.md).
+
 ## Estado do processamento
 
 O alvo `df26_validate_data_contracts` terminou com código 0. O relatório `data/reports/pipeline_latest_df26.json` registra `status=passed` e nenhum erro bloqueante. Isso confirma contratos de dados e execução, não a validade científica de cada hipótese.

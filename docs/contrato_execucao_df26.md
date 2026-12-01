@@ -1,5 +1,7 @@
 # Contrato de execução integral DF26 (candidata não liberada)
 
+> **Status em 01/12/2026: documento histórico.** O método foi congelado (`595b587`), pontuado em 01/12/2026 e complementado pelas Emendas 1 e 2. O texto abaixo preserva o que era verdade na data em que foi escrito; afirmações como "não congelado" ou "ainda não executado" valem só para essa data. **Fonte de verdade atual:** [consolidado_projeto.md](consolidado_projeto.md).
+
 Há três decisões diferentes: materializar descritores; usar um vídeo no
 ajuste de determinado fold; pontuá-lo nesse fold. A presença na Gold nunca
 autoriza o ajuste. A chave de origem continua sendo cenário/clipe, não uma

@@ -1,5 +1,7 @@
 # Piloto de inventario e representacao regional
 
+> **Status em 01/12/2026: documento histórico.** O método foi congelado (`595b587`), pontuado em 01/12/2026 e complementado pelas Emendas 1 e 2. O texto abaixo preserva o que era verdade na data em que foi escrito; afirmações como "não congelado" ou "ainda não executado" valem só para essa data. **Fonte de verdade atual:** [consolidado_projeto.md](consolidado_projeto.md).
+
 Status: prototipo de P2-P4, sem treinamento ou congelamento. A validacao cega
 de P1 continua pendente. Este piloto usa somente os dois videos reais ja
 processados em `data/df26/method_temporal_gate_pilot/` e nao abre o teste

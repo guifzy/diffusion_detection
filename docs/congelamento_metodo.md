@@ -306,3 +306,7 @@ media de delta AUROC (combined - spatial) nas tres familias abertas = +0,008, IC
 [-0,043; +0,055], inconclusivo. Metricas secundarias (emenda 1) calculadas por
 `methodology/secondary_metrics.py`. Resultados em `docs/consolidado_projeto.md` 11.7.
 O diretorio da liberacao (`ba4934...`) e um link para o da materializacao (`595b587...`).
+
+## Nota de 01/12/2026 (Emenda 2 e estado final)
+
+Estado: método congelado (`595b587`), pontuado em 01/12/2026, com a Emenda 1 (métricas e limiar) registrada em nova liberação (`ba49340`) antes do `score`. A Emenda 2 (sensibilidade ao classificador: logística, Random Forest, boosting) foi aprovada e registrada em commit (`89261a3`) **antes** de rodar `methodology/model_sensitivity.py`, sem nova liberação (análise pós-hoc que só lê artefatos já publicados). Resultados e cuidados em `resultados_emenda2_sensibilidade.md`. O endpoint primário (Δ +0,008, IC −0,043 a +0,055) não foi alterado.

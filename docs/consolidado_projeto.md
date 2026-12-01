@@ -1,6 +1,6 @@
 # Consolidado do projeto: detecção de vídeos gerados por IA com sinais forenses explícitos
 
-**Documento-mestre de referência** · consolida os Markdown anteriores de `docs/` (mapa de origem na seção 16) e **referencia** a `docs/emenda_metricas_limiar.md` (seção 5.5) · estado em **1º de dezembro de 2026**.
+**Documento-mestre de referência** · consolida os Markdown anteriores de `docs/` (mapa de origem na seção 16) e **referencia** as emendas `docs/emenda_metricas_limiar.md` (seção 5.5) e `docs/emenda_modelos_sensibilidade.md` (seção 5.6) · estado em **1º de dezembro de 2026**.
 
 Finalidade: (1) explicar o projeto inteiro em um só lugar, do problema ao pipeline, dos sinais ao protocolo, dos resultados às limitações; (2) servir de **fonte única para preencher o artigo**, com a classificação de cada afirmação em *confirmada*, *exploratória*, *planejada* ou *proibida*; (3) registrar o que foi decidido, por quê, e o que ainda falta.
 
@@ -37,10 +37,12 @@ Convenções de status usadas ao longo do texto:
 | Emenda 1 (métricas secundárias e regra de limiar) + script `methodology/secondary_metrics.py` | **[CONFIRMADO]** aprovada em 01/12/2026 e registrada em nova liberação (6.6) |
 | Pontuação do benchmark (`score`) | **[CONFIRMADO]** executada em 01/12/2026; `results/` imutável; 0 falhas, 0 abstenções (seção 11.7) |
 | Métricas secundárias (`secondary_metrics`) | **[CONFIRMADO]** executadas após o `score`; descritivas (seção 11.7) |
+| Emenda 2 (sensibilidade ao classificador: logística, Random Forest, boosting) + script `methodology/model_sensitivity.py` | **[CONFIRMADO]** aprovada e registrada (`89261a3`) antes de rodar; executada uma vez em 01/12/2026; pós-hoc (seção 11.8) |
+| Figuras e tabelas para slides/artigo (`methodology/make_figures.py`, `docs/figuras_resultados/`) | **[CONFIRMADO]** geradas por script versionado com checagem contra o endpoint oficial |
 | Revisão humana de regiões | **[PARCIAL]** 150/186 frames; sem suporte para perfil |
 | Edição do artigo (.tex/PDF) | **[BLOQUEADO]** exige plano aprovado pelo autor |
 
-**Resultado numérico existente (todos exploratórios, nenhum é o benchmark final):** em validação interna por origem, a representação temporal robusta (B3) supera a espacial mediana (B1) em +0,043 a +0,060 de AUROC nas três famílias abertas (ICs condicionais acima de zero). Esse ganho **não é evidência de generalização** e não pode ser reportado como resultado principal do artigo.
+**Resultados em uma frase (01/12/2026).** Com a família geradora fora do treino, a representação espacial discrimina bem (AUROC macro 0,843 nas abertas) e os derivados temporais **não mostraram ganho demonstrável** com o Ridge (Δ +0,008, IC 95% −0,043 a +0,055, inconclusivo). O ganho de +0,043 a +0,060 da validação interna (11.2) não se reproduziu no teste externo. Na sensibilidade pós-hoc (11.8), logística e Random Forest repetem o resultado nas abertas, mas um boosting separa os braços (Δ +0,077, IC +0,020 a +0,130), com ganho concentrado em alguns geradores e **limiar do treino que não transfere** aos comerciais.
 
 ---
 
@@ -201,6 +203,13 @@ AUC absoluta univariada (`max(AUC, 1−AUC)`, via Mann-Whitney U) é triagem exp
 - **Resolução.** O FPR só varia em passos de 1/57 ≈ 1,75%; EER, pAUC e TPR@FPR herdam essa granularidade.
 - **Resultados comerciais.** Mesmas métricas, por gerador. Queda de TPR/TNR sob o limiar das abertas é leitura de deslocamento de limiar entre domínios.
 - **Implementação e restrições do executor.** `methodology/secondary_metrics.py` fica fora de `src/` (editar `src/` invalidaria a chave de cache). O `release_id` exige worktree limpa e HEAD igual ao último commit que tocou `final_release.json`; por isso a emenda e o script entram por **nova liberação** (6.6). O script recalcula os escores spatial/combined e aborta se divergirem de `results/predictions.csv`.
+
+### 5.6. Emenda 2: sensibilidade ao classificador (`docs/emenda_modelos_sensibilidade.md`)
+
+- **Natureza.** Análise **pós-hoc** (os reservados e comerciais já tinham sido abertos), aprovada em 01/12/2026 e registrada em commit **antes** da execução. O Ridge segue como resultado principal; nada é escolhido por desempenho no reservado.
+- **Modelos e grades fixas.** Regressão logística L2 balanceada (C ∈ {0,01; 0,1; 1; 10}), Random Forest (500 árvores; `max_features` ∈ {sqrt, 0,3}; `min_samples_leaf` ∈ {1, 5}) e boosting por histograma (`learning_rate` ∈ {0,05; 0,1}; `max_depth` ∈ {3, nenhum}; 200 iterações com parada antecipada). Mesmos 7 folds, braços, pré-processamento, limiar T-Youden, métricas e bootstrap da Emenda 1.
+- **Escolha de hiperparâmetros** só nas 3 dobras internas por origem do treino (AUROC OOF); o OOF do vencedor também gera o limiar (levemente otimista, declarado).
+- **Implementação.** `methodology/model_sensitivity.py` fora de `src/`, ambiente `.venv-sensitivity` (lock do método + scikit-learn 1.8.0), recusa rodar com emenda/script não commitados; lê só artefatos já publicados. Saída imutável em `model_sensitivity/`.
 
 ---
 
@@ -524,6 +533,25 @@ O IC contém zero: o contraste primário é **inconclusivo**. Os derivados tempo
 - **Calibração** (Brier, ECE) não foi calculada (escores do Ridge não são probabilidades).
 - Artefatos: `data/df26/release_candidate/<release>/results/` (`predictions.csv`, `open_endpoint.json`) e `.../secondary_metrics/` (`metrics.csv`, `arm_deltas.csv`, `confusion.csv`, `thresholds.csv`, `provenance.json`). O diretório `ba4934…` é um link para `595b587…` onde a materialização foi feita.
 
+### 11.8. Sensibilidade ao classificador (Emenda 2, 01/12/2026) [CONFIRMADO como execução; PÓS-HOC como análise]
+
+Detalhes e tabelas em `docs/resultados_emenda2_sensibilidade.md` (figuras F14, F15; tabelas T10 a T12).
+
+| Grupo | Modelo | AUROC spatial | AUROC combined | Δ combined − spatial [IC 95%] |
+|---|---|---:|---:|---|
+| Abertas | Ridge (primário) | 0,843 | 0,851 | +0,008 [−0,043; +0,055] |
+| Abertas | Logística | 0,850 | 0,853 | +0,004 [−0,046; +0,050] |
+| Abertas | Random Forest | 0,846 | 0,858 | +0,011 [−0,040; +0,067] |
+| Abertas | Boosting | 0,859 | 0,936 | +0,077 [+0,020; +0,130] |
+| Comerciais | Ridge | 0,696 | 0,769 | +0,073 [+0,001; +0,144] |
+| Comerciais | Logística | 0,657 | 0,763 | +0,107 [+0,035; +0,183] |
+| Comerciais | Random Forest | 0,700 | 0,841 | +0,141 [+0,074; +0,214] |
+| Comerciais | Boosting | 0,654 | 0,874 | +0,220 [+0,135; +0,297] |
+
+**Leituras:** (1) o resultado inconclusivo do primário se mantém para logística e Random Forest nas abertas; (2) o boosting combinado é a exceção e RF/boosting combinados superam o Ridge nos comerciais; (3) o ganho é muito desigual entre famílias (0,92 a 0,98 em Hunyuan, LTX, Grok, Kling e Veo; queda em Wan 2.2 e Wan 2.6, RF 0,661 e 0,538); (4) o limiar T-Youden do treino não transfere: o boosting combinado tem, nos comerciais, TNR 0,965 e TPR 0,146 apesar de AUROC 0,874; o RF combinado tem o melhor ponto de operação (balanced accuracy 0,705, MCC 0,420).
+
+**Cuidados:** padrão por gerador é hipótese (não se testou se os derivados capturam artefato facial ou propriedades de codificação/taxa de quadros); não chamar nenhum modelo de "melhor"; OOF de seleção e de limiar coincidem (otimista); parada antecipada do boosting não é agrupada por origem; 57 reais reservados repetidos; sem correção de multiplicidade.
+
 ---
 
 ## 12. Validade, limites e ameaças
@@ -599,9 +627,9 @@ PT: *Sinais forenses interpretáveis para detecção de vídeos gerados por IA s
 
 ### 13.5. Afirmações permitidas e proibidas
 
-**Permitidas** (com versão e status): uma representação explícita com 609 atributos (285 espaciais + 324 temporais) por tipo regional; protocolo por clipe/família, reais e falsos no teste, comerciais evaluation-only; cobertura de regiões e denominadores (seção 11.6); verificação de timestamps frame/FPS em 124 vídeos; ganhos B3−B1 em validação interna **como exploratório**; Ridge ponderado; endpoint e IC conforme 5.3.
+**Permitidas** (com versão e status): resultado primário inconclusivo (Δ +0,008, IC −0,043 a +0,055); AUROC macro 0,843 (spatial) nas abertas; métricas secundárias descritivas da Emenda 1; sensibilidade ao classificador **rotulada como pós-hoc** (11.8); uma representação explícita com 609 atributos (285 espaciais + 324 temporais) por tipo regional; protocolo por clipe/família, reais e falsos no teste, comerciais evaluation-only; cobertura de regiões e denominadores (seção 11.6); verificação de timestamps frame/FPS em 124 vídeos; ganhos B3−B1 em validação interna **como exploratório**; Ridge ponderado; endpoint e IC conforme 5.3.
 
-**[PROIBIDO]** até haver evidência: generalização por pessoa/gravação/canal; robustez em perfil; "teste comercial intocado"; detector universal; probabilidade de falsidade/acurácia operacional; localização causal da manipulação; aceleração física; PRNU/ruído de sensor; sombra geométrica; validação anatômica de olhos/boca; superioridade sobre detectores profundos; equivalência por IC que contém zero; atribuir ganho a contrastes não fornecidos; usar as AUCs da primeira EDA (vazamento de origem).
+**[PROIBIDO]** até haver evidência: chamar o boosting (ou qualquer modelo) de "melhor" ou tratar a Emenda 2 como confirmatória; explicar o padrão por gerador como artefato facial sem controle de codificação; generalização por pessoa/gravação/canal; robustez em perfil; "teste comercial intocado"; detector universal; probabilidade de falsidade/acurácia operacional; localização causal da manipulação; aceleração física; PRNU/ruído de sensor; sombra geométrica; validação anatômica de olhos/boca; superioridade sobre detectores profundos; equivalência por IC que contém zero; atribuir ganho a contrastes não fornecidos; usar as AUCs da primeira EDA (vazamento de origem).
 
 ### 13.6. Critérios para decidir pela submissão
 
@@ -611,14 +639,15 @@ Teste com ambas as classes sem sobreposição indevida; cobertura regional docum
 
 ## 14. Pendências e próximos passos
 
-1. **Decidir a pontuação** (`final_candidate score`): treina os dois braços por família com linhas bem extraídas, publica `results/` (previsões + `open_endpoint.json`) de forma imutável; a mesma versão recusa repetir. A revisão de cobertura (11.6) e a execução em fatias já estão registradas em `congelamento_metodo.md`, e a emenda 1 está registrada na nova liberação. Em seguida, rodar `methodology/secondary_metrics.py` (seção 5.5).
-2. Reportar por braço/classe/família: planejados, falhas (0), abstenções (0), pontuados (todos os 7 folds, 57 reais por fold), suporte comum.
+1. ~~Decidir a pontuação~~ **Concluído em 01/12/2026**: `score`, `secondary_metrics` (Emenda 1) e `model_sensitivity` (Emenda 2) executados uma vez; resultados em 11.7 e 11.8.
+2. (Feito em 11.7) Reportar por braço/classe/família: planejados, falhas (0), abstenções (0), pontuados (todos os 7 folds, 57 reais por fold), suporte comum.
 3. Controles pós-pontuação (predefinidos, secundários): Q (disponibilidade, já coberto pela emenda 1), movimento/duração/FPS, recompressão/resize, real-vs-real, baseline de metadados, embaralhamento temporal.
 4. Resultados comerciais por gerador (Grok, Kling, Veo, Wan 2.6) como análise separada; Wan 2.6 pode compartilhar arquitetura com Wan 2.2 (não é OOD puro).
 5. Completar/estender a revisão humana (perfil, olhos/boca, dupla anotação de subconjunto) ou restringir a conclusão ao escopo registrado.
-6. Plano de atualização do artigo aprovado pelo autor → redação, tabelas e figuras a partir das previsões; revisar referências em fontes primárias.
+6. **Slides primeiro**, depois o artigo: plano em `docs/plano_atualizacao_artigo_resultados.md` (11 = slides); decisões pendentes do autor: duração, formato (PPTX ou página) e identidade visual. Edição do `.tex` só após aprovação. Revisar referências em fontes primárias.
+6b. Controle de metadados de codificação (taxa de quadros, compressão, resolução) para testar se o ganho do boosting por gerador reflete artefato facial ou propriedades do vídeo (hipótese aberta da 11.8).
 7. Backup fora do host (risco aceito até lá); restauração em outra máquina; fixar ambiente containerizado.
-8. Extensões futuras (fora do escopo): lags em segundos, janelas, MiniROCKET/catch22/tsfresh, GRU/CNN temporal, encoders congelados, detectores externos congelados, calibração/limiar, baselines logística/RF/boosting, Lomb-Scargle, FFT por máscara, SRM/wavelets, rPPG, reflexos oculares.
+8. Extensões futuras (fora do escopo): lags em segundos, janelas, MiniROCKET/catch22/tsfresh, GRU/CNN temporal, encoders congelados, detectores externos congelados, calibração/limiar, baselines logística/RF/boosting (feitos como sensibilidade pós-hoc, 11.8), Lomb-Scargle, FFT por máscara, SRM/wavelets, rPPG, reflexos oculares.
 
 ---
 
@@ -652,7 +681,7 @@ Teste com ambas as classes sem sobreposição indevida; cobertura regional docum
 | `emenda_metricas_limiar.md` (novo, 01/12/2026) | 1, 5.4, 5.5, 6.6, 6.7, 14 |
 | `emenda_modelos_sensibilidade.md` (aprovada, 01/12/2026) | sensibilidade pós-hoc ao classificador (logística, RF, boosting) |
 | `resultados_emenda2_sensibilidade.md` (01/12/2026) | resultados da sensibilidade ao classificador (T10–T12, F14–F15) |
-| `figuras_resultados/` (README, manifest; gerado por `methodology/make_figures.py`) | figuras F2–F13, V1 e tabelas T1–T9 para slides e artigo |
+| `figuras_resultados/` (README, manifest; gerado por `methodology/make_figures.py`) | figuras F2–F15, V1 e tabelas T1–T12 para slides e artigo |
 | `plano_atualizacao_artigo_resultados.md` (novo, 01/12/2026) | 13 (plano por seção pós-benchmark, escopo real, explicações mínimas, figuras, tabelas e plano de slides) |
 | `consolidado_projeto.md` (este arquivo) | Fonte de síntese; **não** substitui os originais citados pelo marcador |
 | Execução de 30/11–01/12 (conversa de trabalho) e nota em `congelamento_metodo.md` | 6.8, 11.6 |

@@ -1,5 +1,7 @@
 # Rodada prospectiva de desenvolvimento: resultado
 
+> **Status em 01/12/2026: documento histórico.** O método foi congelado (`595b587`), pontuado em 01/12/2026 e complementado pelas Emendas 1 e 2. O texto abaixo preserva o que era verdade na data em que foi escrito; afirmações como "não congelado" ou "ainda não executado" valem só para essa data. **Fonte de verdade atual:** [consolidado_projeto.md](consolidado_projeto.md).
+
 Execução do [protocolo local](protocolo_p6_novas_origens.md), sem usar as
 anotações, recalcular a Gold histórica ou consultar resultados da reserva.
 São três novas origens, um real e um falso por origem. Dos nove pares históricos,
