@@ -724,6 +724,114 @@ def write_readme(out, generated):
     (out / 'README.md').write_text('\n'.join(lines))
 
 
+# ------------------------------------------------------------------ Emenda 2 (sensibilidade ao classificador)
+
+MODEL_NAME = {'ridge': 'Ridge (primário)', 'logreg': 'Regressão logística', 'random_forest': 'Random Forest', 'hist_boosting': 'Boosting'}
+MODEL_ORDER = list(MODEL_NAME)
+MODEL_COLOR = {'ridge': '#222222', 'logreg': '#0072B2', 'random_forest': '#009E73', 'hist_boosting': '#D55E00'}
+
+register('F14', 'Sensibilidade ao classificador: AUROC por fold (Emenda 2, pós-hoc)',
+         'AUROC de cada classificador (Ridge, logística, Random Forest, boosting) nos braços espacial (painel superior) e espacial + temporal (inferior), por fold, com IC 95% por origem.',
+         'Compare pontos do mesmo fold e braço. Se os modelos concordam, a conclusão não depende do classificador. Se um modelo se destaca só no braço combinado, a informação temporal é explorada de forma não linear.',
+         'Análise pós-hoc, descritiva. Não há modelo "vencedor": o Ridge segue como resultado principal. Os mesmos 57 reais reservados aparecem em todos os folds.')
+
+register('F15', 'Sensibilidade ao classificador: Δ de AUROC (combinado − espacial) por modelo',
+         'Diferença de AUROC entre os braços nos mesmos vídeos, por classificador, na média das 3 famílias abertas e na média dos 4 comerciais.',
+         'À direita de zero favorece o braço com derivados temporais. O IC é percentil 95% por origem, condicional aos modelos ajustados.',
+         'Descritivo, sem correção de multiplicidade. O IC do Ridge é o do endpoint primário e os demais são exploratórios.')
+
+
+def _sens(release):
+    directory = Path(release) / 'model_sensitivity'
+    if not directory.exists():
+        return None
+    m = pd.read_csv(directory / 'metrics.csv')
+    r = pd.read_csv(Path(release) / 'secondary_metrics/metrics.csv').assign(model='ridge')
+    metrics = pd.concat([m, r[r.arm.isin(['spatial', 'combined'])]], ignore_index=True)
+    dm = pd.read_csv(directory / 'arm_deltas.csv')
+    dr = pd.read_csv(Path(release) / 'secondary_metrics/arm_deltas.csv').assign(model='ridge')
+    return dict(metrics=metrics, deltas=pd.concat([dm, dr], ignore_index=True),
+                selected=pd.read_csv(directory / 'selected_hyperparameters.csv'))
+
+
+def fig_sens_auroc(sens, out):
+    fig, axes = plt.subplots(2, 1, figsize=(11.5, 7), sharex=True, sharey=True)
+    off = {m: (i - 1.5) * .17 for i, m in enumerate(MODEL_ORDER)}
+    for ax, arm in zip(axes, ('spatial', 'combined')):
+        for j, fam in enumerate(FOLDS):
+            group = 'open' if fam in FAMILIES else 'commercial'
+            for model in MODEL_ORDER:
+                r = sens['metrics'][(sens['metrics'].model == model) & (sens['metrics'].arm == arm) & (sens['metrics'].family == fam)
+                                    & (sens['metrics'].group == group) & (sens['metrics'].rule == 'youden')].iloc[0]
+                ax.errorbar(j + off[model], r.auroc, yerr=[[r.auroc - r.auroc_lo], [r.auroc_hi - r.auroc]], fmt='o', ms=5, capsize=2.5,
+                            color=MODEL_COLOR[model], label=MODEL_NAME[model] if j == 0 else None)
+        ax.axhline(.5, color='#777777', ls='--', lw=1)
+        ax.axvline(2.5, color='#BBBBBB', lw=1)
+        ax.set_title(f'Braço {ARM_LABEL[arm].lower()}', fontsize=10, loc='left')
+        ax.set_ylabel('AUROC')
+        ax.set_ylim(.3, 1.02)
+    axes[0].legend(loc='lower left', frameon=False, ncol=4, fontsize=8)
+    axes[1].set_xticks(range(len(FOLDS)), [NAME[f] for f in FOLDS])
+    fig.tight_layout()
+    save_fig(fig, 'F14_sensibilidade_auroc', out)
+
+
+def fig_sens_delta(sens, out):
+    fig, axes = plt.subplots(1, 2, figsize=(11, 3.8), sharex=True)
+    for ax, (group, title) in zip(axes, (('open', 'Famílias abertas (média de 3)'), ('commercial', 'Comerciais (média de 4)'))):
+        for i, model in enumerate(MODEL_ORDER):
+            r = sens['deltas'][(sens['deltas'].model == model) & (sens['deltas'].group == group) & (sens['deltas'].rule == 'youden')
+                               & (sens['deltas'].metric == 'auroc')].iloc[0]
+            ax.plot([r.lo, r.hi], [i, i], color=MODEL_COLOR[model], lw=2.4)
+            ax.plot(r.delta, i, 'o', color=MODEL_COLOR[model], ms=7)
+            ax.text(r.hi + .006, i, f'{r.delta:+.3f}'.replace('.', ','), va='center', fontsize=8)
+        ax.axvline(0, color='#777777', ls='--')
+        ax.set_yticks(range(len(MODEL_ORDER)), [MODEL_NAME[m] for m in MODEL_ORDER])
+        ax.invert_yaxis()
+        ax.set_title(title, fontsize=10)
+        ax.set_xlabel('ΔAUROC (combinado − espacial)')
+        ax.grid(axis='y', visible=False)
+    fig.tight_layout()
+    save_fig(fig, 'F15_sensibilidade_delta', out)
+
+
+def sens_tables(sens, out):
+    m, dl = sens['metrics'], sens['deltas']
+    rows = []
+    for group, label in (('open', 'Abertas'), ('commercial', 'Comerciais')):
+        for model in MODEL_ORDER:
+            row = [label, MODEL_NAME[model]]
+            for arm in ('spatial', 'combined'):
+                r = m[(m.model == model) & (m.arm == arm) & (m.group == group) & (m.family == 'macro') & (m.rule == 'youden')].iloc[0]
+                row.append(f'{f3(r.auroc)} [{f3(r.auroc_lo)}; {f3(r.auroc_hi)}]')
+            r = dl[(dl.model == model) & (dl.group == group) & (dl.rule == 'youden') & (dl.metric == 'auroc')].iloc[0]
+            row.append(f'{f3(r.delta)} [{f3(r.lo)}; {f3(r.hi)}]')
+            rows.append(row)
+    save_table(pd.DataFrame(rows, columns=['Grupo', 'Modelo', 'AUROC espacial', 'AUROC espacial + temporal', 'Δ (comb. − esp.)']),
+               'T10_sensibilidade_macro', 'Sensibilidade ao classificador: AUROC macro por grupo e braço (pós-hoc)', out,
+               'Macro = média não ponderada dos folds do grupo. IC percentil 95% por origem. Ridge é o resultado principal.')
+    rows = []
+    for fam in FOLDS:
+        group = 'open' if fam in FAMILIES else 'commercial'
+        for model in MODEL_ORDER:
+            row = [NAME[fam], MODEL_NAME[model]]
+            for arm in ('spatial', 'combined'):
+                r = m[(m.model == model) & (m.arm == arm) & (m.group == group) & (m.family == fam) & (m.rule == 'youden')].iloc[0]
+                row += [f3(r.auroc), f3(r.tpr), f3(r.tnr), f3(r.balanced_accuracy)]
+            rows.append(row)
+    cols = ['Fold', 'Modelo'] + [f'{k} ({a})' for a in ('esp.', 'comb.') for k in ('AUROC', 'TPR', 'TNR', 'Acc. bal.')]
+    save_table(pd.DataFrame(rows, columns=cols), 'T11_sensibilidade_por_fold',
+               'Sensibilidade ao classificador: AUROC e ponto de operação T-Youden por fold', out,
+               'TPR/TNR sob o limiar T-Youden do treino. AUROC alto com TPR/TNR desequilibrados indica deslocamento de limiar.')
+    sel = sens['selected'].copy()
+    sel['config'] = sel.config.map(lambda c: ', '.join(f'{k}={v}' for k, v in json.loads(c).items()))
+    sel = sel[sel.family.isin(FAMILIES)]
+    save_table(pd.DataFrame({'Fold': sel.family.map(NAME), 'Modelo': sel.model.map(MODEL_NAME), 'Braço': sel.arm.map(ARM_LABEL),
+                             'Configuração escolhida': sel.config, 'AUROC OOF (treino)': sel.oof_auroc.map(f3)}),
+               'T12_hiperparametros', 'Hiperparâmetros escolhidos na validação interna por origem (folds abertos)', out,
+               'Escolha só com dados de treino. O AUROC OOF do treino é otimista por ter sido usado na seleção.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--release', type=Path)
@@ -767,6 +875,14 @@ def main():
             examples.append(fig_pair(d, tables, fam, out))
     if want('tables'):
         build_tables(d, out, coverage_table, forest)
+    sens = _sens(release)
+    if sens is not None:
+        if want('F14'):
+            fig_sens_auroc(sens, out)
+        if want('F15'):
+            fig_sens_delta(sens, out)
+        if want('tables'):
+            sens_tables(sens, out)
     copy_existing(out)
     generated = [p for p in out.rglob('*') if p.is_file() and p.name not in ('README.md', 'manifest.json')]
     write_readme(out, generated)

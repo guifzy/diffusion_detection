@@ -32,6 +32,20 @@ Cada item abaixo traz **o que mostra, como ler e o limite**, para servir de base
 - **Limite:** Protocolos e representações diferentes; a validação interna é de desenvolvimento e não pode ser resultado principal.
 - **Arquivos:** `figuras/F13_interno_vs_externo.pdf`, `figuras/F13_interno_vs_externo.png`
 
+## F14. Sensibilidade ao classificador: AUROC por fold (Emenda 2, pós-hoc)
+
+- **O que mostra:** AUROC de cada classificador (Ridge, logística, Random Forest, boosting) nos braços espacial (painel superior) e espacial + temporal (inferior), por fold, com IC 95% por origem.
+- **Como ler:** Compare pontos do mesmo fold e braço. Se os modelos concordam, a conclusão não depende do classificador. Se um modelo se destaca só no braço combinado, a informação temporal é explorada de forma não linear.
+- **Limite:** Análise pós-hoc, descritiva. Não há modelo "vencedor": o Ridge segue como resultado principal. Os mesmos 57 reais reservados aparecem em todos os folds.
+- **Arquivos:** `figuras/F14_sensibilidade_auroc.pdf`, `figuras/F14_sensibilidade_auroc.png`
+
+## F15. Sensibilidade ao classificador: Δ de AUROC (combinado − espacial) por modelo
+
+- **O que mostra:** Diferença de AUROC entre os braços nos mesmos vídeos, por classificador, na média das 3 famílias abertas e na média dos 4 comerciais.
+- **Como ler:** À direita de zero favorece o braço com derivados temporais. O IC é percentil 95% por origem, condicional aos modelos ajustados.
+- **Limite:** Descritivo, sem correção de multiplicidade. O IC do Ridge é o do endpoint primário e os demais são exploratórios.
+- **Arquivos:** `figuras/F15_sensibilidade_delta.pdf`, `figuras/F15_sensibilidade_delta.png`
+
 ## F2. Desenho do protocolo (contrato por fold)
 
 - **O que mostra:** Quem treina e quem é pontuado em cada um dos 7 folds; os 57 reais reservados são os mesmos em todos.
@@ -87,6 +101,24 @@ Cada item abaixo traz **o que mostra, como ler e o limite**, para servir de base
 - **Como ler:** TNR cai pouco, mas o TPR cai muito nos comerciais: o limiar das famílias abertas não se transfere. A AUROC sozinha não mostra isso.
 - **Limite:** Queda de TPR mede deslocamento de domínio, não erro do classificador.
 - **Arquivos:** `figuras/F9_deslocamento_limiar.pdf`, `figuras/F9_deslocamento_limiar.png`
+
+## T10_sensibilidade_macro. Sensibilidade ao classificador: AUROC macro por grupo e braço (pós-hoc)
+
+- **O que mostra:** Tabela (CSV, Markdown e LaTeX).
+- **Como ler:** Macro = média não ponderada dos folds do grupo. IC percentil 95% por origem. Ridge é o resultado principal.
+- **Arquivos:** `tabelas/T10_sensibilidade_macro.csv`, `tabelas/T10_sensibilidade_macro.md`, `tabelas/T10_sensibilidade_macro.tex`
+
+## T11_sensibilidade_por_fold. Sensibilidade ao classificador: AUROC e ponto de operação T-Youden por fold
+
+- **O que mostra:** Tabela (CSV, Markdown e LaTeX).
+- **Como ler:** TPR/TNR sob o limiar T-Youden do treino. AUROC alto com TPR/TNR desequilibrados indica deslocamento de limiar.
+- **Arquivos:** `tabelas/T11_sensibilidade_por_fold.csv`, `tabelas/T11_sensibilidade_por_fold.md`, `tabelas/T11_sensibilidade_por_fold.tex`
+
+## T12_hiperparametros. Hiperparâmetros escolhidos na validação interna por origem (folds abertos)
+
+- **O que mostra:** Tabela (CSV, Markdown e LaTeX).
+- **Como ler:** Escolha só com dados de treino. O AUROC OOF do treino é otimista por ter sido usado na seleção.
+- **Arquivos:** `tabelas/T12_hiperparametros.csv`, `tabelas/T12_hiperparametros.md`, `tabelas/T12_hiperparametros.tex`
 
 ## T1_composicao. Composição por fold: vídeos por partição e classe
 

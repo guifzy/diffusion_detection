@@ -1,0 +1,39 @@
+\begin{table}[ht]
+  \centering
+  \caption{Sensibilidade ao classificador: AUROC e ponto de operação T-Youden por fold}
+  \label{tab:t11_sensibilidade_por_fold}
+  \begin{tabular}{lrrrrrrrrr}
+    \toprule
+    Fold & Modelo & AUROC (esp.) & TPR (esp.) & TNR (esp.) & Acc. bal. (esp.) & AUROC (comb.) & TPR (comb.) & TNR (comb.) & Acc. bal. (comb.) \\
+    \midrule
+    HunyuanVideo 1.5 & Ridge (primário) & 0,810 & 0,658 & 0,825 & 0,741 & 0,843 & 0,579 & 0,842 & 0,711 \\
+    HunyuanVideo 1.5 & Regressão logística & 0,819 & 0,588 & 0,842 & 0,715 & 0,841 & 0,693 & 0,825 & 0,759 \\
+    HunyuanVideo 1.5 & Random Forest & 0,827 & 0,728 & 0,789 & 0,759 & 0,949 & 0,868 & 0,860 & 0,864 \\
+    HunyuanVideo 1.5 & Boosting & 0,844 & 0,702 & 0,772 & 0,737 & 0,976 & 0,807 & 0,965 & 0,886 \\
+    LTX 2.3 & Ridge (primário) & 0,861 & 0,623 & 0,877 & 0,750 & 0,871 & 0,737 & 0,825 & 0,781 \\
+    LTX 2.3 & Regressão logística & 0,888 & 0,868 & 0,807 & 0,838 & 0,874 & 0,781 & 0,807 & 0,794 \\
+    LTX 2.3 & Random Forest & 0,877 & 0,719 & 0,877 & 0,798 & 0,964 & 0,921 & 0,895 & 0,908 \\
+    LTX 2.3 & Boosting & 0,877 & 0,640 & 0,930 & 0,785 & 0,978 & 0,711 & 0,982 & 0,846 \\
+    Wan 2.2 & Ridge (primário) & 0,857 & 0,596 & 0,912 & 0,754 & 0,839 & 0,500 & 0,860 & 0,680 \\
+    Wan 2.2 & Regressão logística & 0,843 & 0,754 & 0,754 & 0,754 & 0,846 & 0,684 & 0,807 & 0,746 \\
+    Wan 2.2 & Random Forest & 0,835 & 0,763 & 0,825 & 0,794 & 0,661 & 0,018 & 0,947 & 0,482 \\
+    Wan 2.2 & Boosting & 0,857 & 0,623 & 0,842 & 0,732 & 0,855 & 0,009 & 0,930 & 0,469 \\
+    Grok Imagine & Ridge (primário) & 0,584 & 0,233 & 0,860 & 0,546 & 0,685 & 0,233 & 0,860 & 0,546 \\
+    Grok Imagine & Regressão logística & 0,548 & 0,256 & 0,842 & 0,549 & 0,674 & 0,256 & 0,842 & 0,549 \\
+    Grok Imagine & Random Forest & 0,623 & 0,256 & 0,825 & 0,540 & 0,939 & 0,628 & 0,947 & 0,788 \\
+    Grok Imagine & Boosting & 0,541 & 0,256 & 0,789 & 0,523 & 0,953 & 0,256 & 0,965 & 0,610 \\
+    Kling 3.0 & Ridge (primário) & 0,511 & 0,167 & 0,860 & 0,513 & 0,751 & 0,310 & 0,860 & 0,585 \\
+    Kling 3.0 & Regressão logística & 0,438 & 0,143 & 0,842 & 0,492 & 0,724 & 0,262 & 0,842 & 0,552 \\
+    Kling 3.0 & Random Forest & 0,442 & 0,095 & 0,825 & 0,460 & 0,918 & 0,429 & 0,947 & 0,688 \\
+    Kling 3.0 & Boosting & 0,427 & 0,167 & 0,789 & 0,478 & 0,958 & 0,143 & 0,965 & 0,554 \\
+    Veo 3.1 & Ridge (primário) & 0,857 & 0,674 & 0,860 & 0,767 & 0,871 & 0,721 & 0,860 & 0,790 \\
+    Veo 3.1 & Regressão logística & 0,857 & 0,698 & 0,842 & 0,770 & 0,884 & 0,814 & 0,842 & 0,828 \\
+    Veo 3.1 & Random Forest & 0,840 & 0,651 & 0,825 & 0,738 & 0,970 & 0,791 & 0,947 & 0,869 \\
+    Veo 3.1 & Boosting & 0,767 & 0,558 & 0,789 & 0,674 & 0,959 & 0,186 & 0,965 & 0,575 \\
+    Wan 2.6 & Ridge (primário) & 0,832 & 0,595 & 0,860 & 0,727 & 0,771 & 0,595 & 0,860 & 0,727 \\
+    Wan 2.6 & Regressão logística & 0,784 & 0,643 & 0,842 & 0,742 & 0,772 & 0,595 & 0,842 & 0,719 \\
+    Wan 2.6 & Random Forest & 0,895 & 0,762 & 0,825 & 0,793 & 0,538 & 0,000 & 0,947 & 0,474 \\
+    Wan 2.6 & Boosting & 0,881 & 0,786 & 0,789 & 0,788 & 0,627 & 0,000 & 0,965 & 0,482 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
