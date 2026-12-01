@@ -270,3 +270,30 @@ Existe snapshot local anterior as alteracoes desta etapa em
 `data/reports/method_freeze/prechange_2026-11-15/`, com manifesto de hashes. Ele
 guarda fontes/configuracoes, nao uma copia completa do dataset. Nao substitui
 commit e backup remoto. Nenhum resultado antigo deve receber o rotulo da candidata.
+
+## Registro de 01/12/2026: execucao em fatias e revisao de cobertura
+
+Materializacao neutra da candidata (commit de liberacao `595b587`, marcador
+`methodology/final_release.json`), 2.067 videos planejados.
+
+- **Execucao em fatias.** O servico `tcc-df26-materialize-595b587` rodou com
+  `feature_workers=1`. Para acelerar, 5 workers adicionais processaram fatias
+  disjuntas (indices >= 400, ordem inversa, intercaladas), escrevendo no mesmo
+  diretorio de checkpoints. Nenhum arquivo de `src/` foi editado, entao a chave
+  da execucao nao mudou. Antes de paralelizar, um video reprocessado produziu
+  Gold identica byte a byte; divergiram apenas `processed_at` e
+  `feature_config_fingerprint` (derivado de metadado que contem `processed_at`).
+  Concluida as 04:15 de 01/12/2026.
+- **Resultado.** `coverage.csv` com 2.067 linhas: 400 `computed`, 1.667
+  `reused` (trabalho dos workers), 0 `failed`. `reused` nao indica falha. Gold
+  neutra com 11.845 linhas (video x regiao x track) e 2.067 videos.
+- **Revisao de cobertura.** Nao ha bloqueio para a pontuacao. Quatro videos sem
+  rosto, todos da origem reservada `Official_Statement/DdlTvyQl5ws_62_1` (um
+  real, Hunyuan i2v e t2v, Wan 2.2 i2v), sao abstencoes mantidas no denominador;
+  o fundo existe em todos os videos. 2.997 das 3.045 colunas (espacial
+  1.405/1.425, temporal 1.592/1.620) passam o criterio de 60% finitas na
+  populacao de treino de cada uma das 7 familias. Fracao finita mediana por
+  video ~0,98 nos dois bracos e nos dois lados do corte.
+- **Escopo.** Nenhuma pontuacao foi executada; `results/`, o endpoint e a
+  reserva permanecem intocados. Consolidacao de toda a documentacao em
+  `docs/consolidado_projeto.md`.

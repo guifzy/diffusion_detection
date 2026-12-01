@@ -16,5 +16,18 @@
     "models/face_detector.task": "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f",
     "experimentos/grupo_b/data/extracted/face_landmarker.task": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
     "models/image_segmenter.task": "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b"
-  }
+  },
+  "amendments": [
+    {
+      "id": "amendment_1_secondary_metrics_and_threshold",
+      "path": "docs/emenda_metricas_limiar.md",
+      "sha256": "a5150d975068b5f42ef53f0745f077859a27444edbc3f319a47102cff138e794",
+      "script": "methodology/secondary_metrics.py",
+      "script_sha256": "f1dd2687ed028b7a93f4b33818291857ee77831694c943cadf5de17b336ba20e",
+      "status": "approved",
+      "date": "2026-12-01",
+      "scope": "Secondary descriptive metrics and training-only thresholds; primary endpoint, arms, window, partitions and estimator unchanged; computed after score."
+    }
+  ],
+  "re_release_note": "2026-12-01: amendment registered before any score; method inputs unchanged. Scoring not yet executed."
 }
