@@ -281,6 +281,10 @@ Para cada figura: **objetivo, dados, construção, o que a legenda e o texto dev
 | **F12** (apêndice) | Distribuição dos escores por classe e fold (histogramas) com o limiar | Histogramas sobrepostos | Como o limiar divide as classes | Ler como probabilidade |
 | **V1** | Par real × falso por família aberta, com o vídeo: quadros com regiões, série do descritor, mediana espacial, \|d1\| e mediana temporal, escore contra o limiar | Exemplo escolhido às cegas (menor SHA256), valores conferidos com a Gold | Como se passa do quadro ao resumo espacial e temporal e ao escore | Tratar o exemplo como típico; ele pode mostrar erro |
 | **F14** (apêndice, pós-hoc) | AUROC por fold e modelo (Ridge, logística, RF, boosting) nos dois braços | Pontos com IC | Que é sensibilidade pós-hoc e o Ridge segue principal | Eleger "melhor modelo" |
+| **F16** (pós-hoc) | Codificação por grupo (bpp e FPS) | Dispersão e barras | Falsos abertos em bpp baixo; Wan 2.2 16 fps, Wan 2.6 30 fps | Dizer que prova uso do atalho |
+| **F17** (pós-hoc) | AUROC de controles só com metadados × braços | Pontos por fold | Metadados separam as abertas com AUROC 1,000 | Tratar como causal |
+| **F18** (pós-hoc) | AUROC dos braços por faixa de bpp e FPS (OOF do treino) | Barras com IC | Braços separam dentro de faixas semelhantes | Concluir que o atalho de duração não existe |
+| **F19** (pós-hoc) | Diagrama de confiabilidade (Platt) | Linhas por fold | Ridge subestima falsos; calibrar não resolve transferência | Chamar de probabilidade operacional |
 | **F15** (pós-hoc) | ΔAUROC (combinado − espacial) por modelo, abertas e comerciais | Forest plot | Linear e RF não separam nas abertas; boosting separa | Tratar como confirmatório |
 | **F13** (opcional, exploratório) | Validação interna B1 vs B3 (Δ +0,043 a +0,060) lado a lado com o teste externo | Dois painéis | Por que a diferença entre protocolos importa | Apresentar como resultado principal |
 
@@ -299,6 +303,7 @@ Para cada figura: **objetivo, dados, construção, o que a legenda e o texto dev
 | **T9** (apêndice) | Cobertura por região, classe e família | `coverage.csv` |
 | **T10** (apêndice) | Sensibilidade ao classificador: AUROC macro por grupo, braço e modelo (pós-hoc) | `model_sensitivity/metrics.csv` |
 | **T11** (apêndice) | Sensibilidade: AUROC, TPR, TNR e acurácia balanceada por fold e modelo | idem |
+| **T13 a T16** (pós-hoc) | Codificação por grupo; controle de metadados × braços; AUROC por faixa; calibração | `encoding_calibration/*.csv` |
 | **T12** (apêndice) | Hiperparâmetros escolhidos por fold, braço e modelo | `selected_hyperparameters.csv` |
 | **T13** (apêndice) | Revisão humana e auditoria de timestamps | revisão regional, auditoria temporal |
 
@@ -312,7 +317,8 @@ Para cada figura: **objetivo, dados, construção, o que a legenda e o texto dev
 6. Nos comerciais, a generalização é heterogênea e o limiar se desloca (F9, T8).
 7. O controle de disponibilidade mostra um atalho pequeno, mas não nulo (F10).
 8. Sensibilidade pós-hoc ao classificador (F14, F15, T10 a T12): linear e RF repetem o inconclusivo; o boosting separa os braços de forma desigual entre geradores e o limiar não transfere. Apêndice, rotulado como pós-hoc.
-9. O que não foi testado fica explícito (T7, seção 8 do artigo).
+9. **Controle de codificação e calibração (F16 a T16, Emenda 3, pós-hoc):** metadados do arquivo separam os falsos abertos dos reais com AUROC 1,000 (ameaça de validade); os braços mantêm separação dentro de faixas de bpp e FPS (parcial); o padrão do boosting acompanha o FPS; calibrar não resolve a transferência. Próximo passo: recodificar e reextrair.
+10. O que não foi testado fica explícito (T7, seção 8 do artigo).
 
 ## 6. Números citáveis e origem
 
@@ -330,6 +336,8 @@ Para cada figura: **objetivo, dados, construção, o que a legenda e o texto dev
 | Timestamps | 124 vídeos compatíveis com frame/FPS | auditoria temporal |
 | Sensibilidade (pós-hoc), abertas | Δ combined − spatial: Ridge +0,008, logística +0,004, RF +0,011, boosting +0,077 [+0,020; +0,130] | `model_sensitivity/arm_deltas.csv` |
 | Sensibilidade (pós-hoc), comerciais | Δ: Ridge +0,073, logística +0,107, RF +0,141, boosting +0,220; AUROC combinado RF 0,841, boosting 0,874 | idem |
+| Controle de metadados, abertas | AUROC 1,000 (todos os metadados e só tempo); 0,947 só compressão; braços 0,843 e 0,851 | `encoding_calibration/metadata_controls_metrics.csv` |
+| Duração por gerador | 5,042 s (Hunyuan, LTX, Kling); 5,062 s (Wan 2.2); reais 5,000 a 5,015 s | `video_metadata.csv` |
 | Limiar do boosting nos comerciais | TPR 0,146, TNR 0,965, acurácia balanceada 0,556 (AUROC 0,874) | `model_sensitivity/metrics.csv` |
 
 ## 7. Escopo real (base da tabela T7)

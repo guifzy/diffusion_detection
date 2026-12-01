@@ -31,6 +31,8 @@ from methodology.secondary_metrics import roc_points  # noqa: E402
 from src.research.protocol import ROOT, load_protocol, sha256  # noqa: E402
 from src.research.temporal_endpoint import FAMILIES  # noqa: E402
 
+from src.data_engineering.cohort_contract import contract  # noqa: E402
+
 BASE = ROOT / 'data/df26/release_candidate'
 MANIFEST = ROOT / 'data/bronze/manifests/bronze_manifest_df26.csv'
 OUT = ROOT / 'docs/figuras_resultados'
@@ -832,6 +834,227 @@ def sens_tables(sens, out):
                'Escolha só com dados de treino. O AUROC OOF do treino é otimista por ter sido usado na seleção.')
 
 
+# ------------------------------------------------------------------ Emenda 3: codificação e calibração
+
+register('F16', 'Codificação dos arquivos por grupo (Emenda 3, pós-hoc)',
+         'Esquerda: bits por pixel (bpp) de cada vídeo por grupo (real e famílias geradoras), com a faixa de corte 0,07. Direita: taxa de quadros por grupo.',
+         'Se os grupos ocupam faixas diferentes, a codificação sozinha pode separar real e falso. Os falsos abertos concentram-se em bpp baixo; Wan 2.2 é todo 16 fps e Wan 2.6 todo 30 fps.',
+         'Metadados do arquivo inteiro, não da janela de 4 s. Mostra disponibilidade de um atalho, não prova que o modelo o use.')
+register('F17', 'Controles só com metadados × braços (Emenda 3, pós-hoc)',
+         'AUROC por fold de modelos que veem apenas metadados de codificação (todos; só compressão; só tempo) ao lado dos braços espacial e espacial + temporal.',
+         'Um controle de metadados próximo ou acima dos braços indica que a codificação é um atalho disponível. Um controle muito abaixo indica que os braços usam algo além disso.',
+         'Não é causal: metadados não capturam tudo o que a compressão faz nos pixels. O controle definitivo é recodificar todos os vídeos (próximo passo).')
+register('F18', 'AUROC dos braços por faixa de codificação (Emenda 3, pós-hoc)',
+         'AUROC dos braços (Ridge, Random Forest, boosting) por faixa de bpp e por classe de FPS, nos escores fora da dobra do treino (sem reservados nem comerciais). Estratos com menos de 10 vídeos por classe não são estimados.',
+         'Se o AUROC se mantém dentro de uma faixa de codificação semelhante, a separação não se explica só pela codificação. Se cai para perto de 0,5, o atalho explica boa parte.',
+         'Descritivo. Estratos de reais com bpp baixo são pequenos. Faixas definidas antes da análise (Emenda 3).')
+register('F19', 'Diagrama de confiabilidade após calibração Platt (Emenda 3, pós-hoc)',
+         'Probabilidade prevista × frequência observada de falsos nos reservados, braço combinado, calibrador ajustado só no treino. Uma linha por fold.',
+         'Próximo da diagonal = bem calibrado. Linhas abaixo da diagonal = probabilidade superestimada.',
+         'Calibração balanceada ignora a mudança de prevalência entre treino e teste. Calibrar não muda a AUROC nem resolve o deslocamento do limiar entre geradores.')
+
+ENC_COLOR = {'Real': '#009E73', 'HunyuanVideo_1.5': '#CC79A7', 'LTX_2.3': '#E69F00', 'Wan_2.2': '#D55E00', 'Grok_Imagine': '#0072B2',
+             'Kling_3.0': '#56B4E9', 'Veo_3.1': '#7F7F7F', 'Wan_2.6': '#B42087'}
+ENC_ORDER = list(ENC_COLOR)
+
+
+def _enc(release):
+    directory = Path(release) / 'encoding_calibration'
+    if not directory.exists():
+        return None
+    out = {n: pd.read_csv(directory / f'{n}.csv') for n in ('video_metadata', 'encoding_by_group', 'metadata_controls_metrics',
+                                                          'strata_auroc', 'calibration_metrics', 'calibration_bins', 'verification')}
+    return out
+
+
+def _groups(d, manifest_path=MANIFEST):
+    m = pd.read_csv(manifest_path)
+    plan = contract(m).drop_duplicates('video_id').set_index('video_id')
+    return plan.label.where(plan.label.eq('Real'), plan.df26_generator_family)
+
+
+def fig_encoding(enc, out, groups):
+    meta = enc['video_metadata'].set_index('video_id')
+    meta = meta.assign(group=groups.reindex(meta.index).replace({'Fake': np.nan}))
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.4), gridspec_kw=dict(width_ratios=[1.35, 1]))
+    rng = np.random.default_rng(26)
+    ax = axes[0]
+    for i, g in enumerate(ENC_ORDER):
+        v = meta.loc[meta.group == g, 'bpp'].to_numpy()
+        ax.scatter(i + rng.uniform(-.28, .28, len(v)), v, s=6, alpha=.35, color=ENC_COLOR[g], linewidths=0)
+        ax.plot([i - .35, i + .35], [np.median(v)] * 2, color='black', lw=1.6)
+    ax.axhline(.07, color='#777777', ls='--', lw=1)
+    ax.text(len(ENC_ORDER) - .5, .072, 'corte 0,07', ha='right', va='bottom', fontsize=8, color='#555555')
+    ax.set_yscale('log')
+    ax.set_xticks(range(len(ENC_ORDER)), [NAME.get(g, g) for g in ENC_ORDER], rotation=30, ha='right')
+    ax.set_ylabel('bits por pixel (escala log); traço = mediana')
+    ax.set_title('Taxa de bits por pixel', fontsize=10, loc='left')
+    ax = axes[1]
+    classes = [(16, '16 fps'), (24, '24 fps'), (25, '25 fps'), (30, '30 fps'), (50, '50 fps')]
+    share = pd.DataFrame({g: [float((meta.loc[meta.group == g, 'fps'].round() == c).mean()) for c, _ in classes] for g in ENC_ORDER}, index=[l for _, l in classes])
+    bottom = np.zeros(len(ENC_ORDER))
+    palette = ['#D55E00', '#0072B2', '#56B4E9', '#E69F00', '#999999']
+    for (c, label), color in zip(classes, palette):
+        ax.barh(range(len(ENC_ORDER)), share.loc[label].to_numpy(), left=bottom, color=color, label=label)
+        bottom += share.loc[label].to_numpy()
+    ax.set_yticks(range(len(ENC_ORDER)), [NAME.get(g, g) for g in ENC_ORDER])
+    ax.invert_yaxis()
+    ax.set_xlim(0, 1)
+    ax.set_xlabel('fração dos vídeos do grupo')
+    ax.set_title('Taxa de quadros', fontsize=10, loc='left')
+    ax.legend(loc='upper center', bbox_to_anchor=(.5, -.18), ncol=5, frameon=False, fontsize=8)
+    ax.grid(axis='y', visible=False)
+    fig.tight_layout()
+    save_fig(fig, 'F16_codificacao_por_grupo', out)
+
+
+META_LABEL = {'meta_all__ridge': 'Metadados (todos), Ridge', 'meta_all__hist_boosting': 'Metadados (todos), boosting',
+              'meta_compression__ridge': 'Só compressão, Ridge', 'meta_timing__ridge': 'Só tempo (FPS/duração), Ridge'}
+META_COLOR = {'meta_all__ridge': '#7F7F7F', 'meta_all__hist_boosting': '#444444', 'meta_compression__ridge': '#CC79A7',
+              'meta_timing__ridge': '#E69F00', 'spatial': '#0072B2', 'combined': '#D55E00'}
+
+
+def _meta_auroc(enc, arm, fam):
+    m = enc['metadata_controls_metrics']
+    r = m[(m.arm == arm) & (m.family == fam) & (m.rule == 'youden') & (m.group.isin(['open', 'commercial']))].iloc[0]
+    return r.auroc, r.auroc_lo, r.auroc_hi
+
+
+def fig_meta_controls(enc, sens, out):
+    names = list(META_LABEL) + ['spatial', 'combined']
+    fig, ax = plt.subplots(figsize=(11.5, 4.6))
+    off = {n: (i - (len(names) - 1) / 2) * .11 for i, n in enumerate(names)}
+    for j, fam in enumerate(FOLDS):
+        group = 'open' if fam in FAMILIES else 'commercial'
+        for n in names:
+            if n in ('spatial', 'combined'):
+                r = sens['metrics'][(sens['metrics'].model == 'ridge') & (sens['metrics'].arm == n) & (sens['metrics'].family == fam)
+                                    & (sens['metrics'].group == group) & (sens['metrics'].rule == 'youden')].iloc[0]
+                a, lo, hi = r.auroc, r.auroc_lo, r.auroc_hi
+                label = f'Braço {ARM_LABEL[n].lower()}, Ridge'
+            else:
+                a, lo, hi = _meta_auroc(enc, n, fam)
+                label = META_LABEL[n]
+            ax.errorbar(j + off[n], a, yerr=[[a - lo], [hi - a]], fmt='o' if n not in ('spatial', 'combined') else 's', ms=5,
+                        capsize=2, color=META_COLOR[n], label=label if j == 0 else None)
+    ax.axhline(.5, color='#777777', ls='--', lw=1)
+    ax.axvline(2.5, color='#BBBBBB', lw=1)
+    ax.set_xticks(range(len(FOLDS)), [NAME[f] for f in FOLDS])
+    ax.set_ylabel('AUROC (Fake = positivo)')
+    ax.set_ylim(-.02, 1.05)
+    ax.legend(loc='upper center', bbox_to_anchor=(.5, -.1), ncol=3, frameon=False, fontsize=8)
+    fig.tight_layout()
+    save_fig(fig, 'F17_controle_metadados', out)
+
+
+def fig_strata(enc, out):
+    s = enc['strata_auroc']
+    s = s[s.base == 'train_oof']
+    combos = [('ridge', 'Ridge'), ('random_forest', 'Random Forest'), ('hist_boosting', 'Boosting')]
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.6), sharey=True)
+    for ax, (var, title, bands) in zip(axes, (('bpp', 'Faixa de bits por pixel', ['bpp<0.07', 'bpp 0.07-0.15', 'bpp>=0.15']),
+                                              ('fps', 'Classe de taxa de quadros', ['fps=16', 'fps=24', 'fps>=25']))):
+        x = np.arange(len(bands))
+        keys = [(m, a) for m, _ in combos for a in ('spatial', 'combined')]
+        width = .8 / len(keys)
+        for k, (m, a) in enumerate(keys):
+            for i, b in enumerate(bands):
+                r = s[(s.model == m) & (s.arm == a) & (s.stratifier == var) & (s.band == b)].iloc[0]
+                xpos = i - .4 + width * (k + .5)
+                color = MODEL_COLOR[m]
+                if np.isfinite(r.auroc):
+                    ax.bar(xpos, r.auroc, width * .9, color=color, alpha=1 if a == 'combined' else .45,
+                           yerr=[[r.auroc - r.lo], [r.hi - r.auroc]], error_kw=dict(lw=.8))
+        for i, b in enumerate(bands):
+            if s[(s.stratifier == var) & (s.band == b)].auroc.isna().all():
+                ax.text(i, .7, 'não estimado\n(menos de 10 vídeos\nem uma classe)', ha='center', va='center', fontsize=8, color='#777777')
+        n = {b: s[(s.model == 'ridge') & (s.arm == 'combined') & (s.stratifier == var) & (s.band == b)].iloc[0] for b in bands}
+        ax.set_xticks(x, [f'{b}\n{int(n[b].n_real)} reais / {int(n[b].n_fake)} falsos' for b in bands], fontsize=8)
+        ax.axhline(.5, color='#777777', ls='--', lw=1)
+        ax.set_xlim(-.6, 2.6)
+        ax.set_ylim(.4, 1.02)
+        ax.set_title(title, fontsize=10, loc='left')
+        ax.grid(axis='x', visible=False)
+    axes[0].set_ylabel('AUROC (escores fora da dobra do treino)')
+    handles = [plt.Rectangle((0, 0), 1, 1, color=MODEL_COLOR[m], alpha=.45 if a == 'spatial' else 1) for m, _ in combos for a in ('spatial', 'combined')]
+    labels = [f'{n} · {ARM_LABEL[a].lower()}' for _, n in combos for a in ('spatial', 'combined')]
+    fig.legend(handles, labels, loc='lower center', ncol=6, frameon=False, fontsize=8, bbox_to_anchor=(.5, -.04))
+    fig.tight_layout()
+    save_fig(fig, 'F18_auroc_por_codificacao', out)
+
+
+def fig_reliability(enc, out):
+    b = enc['calibration_bins']
+    b = b[(b.model == 'ridge') & (b.arm == 'combined') & (b.method == 'platt')]
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.6), sharex=True, sharey=True)
+    for ax, (fams, title) in zip(axes, ((FAMILIES, 'Famílias abertas'), (COMMERCIAL, 'Comerciais'))):
+        for fam in fams:
+            part = b[b.family == fam]
+            ax.plot(part.mean_predicted, part.observed, 'o-', ms=4, label=NAME[fam])
+        ax.plot([0, 1], [0, 1], color='#777777', ls='--', lw=1)
+        ax.set_title(title, fontsize=10, loc='left')
+        ax.set_xlabel('probabilidade prevista (5 faixas de mesma frequência)')
+        ax.legend(frameon=False, fontsize=8, loc='upper left')
+        ax.set_xlim(0, 1)
+        ax.set_ylim(0, 1.02)
+    axes[0].set_ylabel('fração observada de falsos')
+    fig.tight_layout()
+    save_fig(fig, 'F19_confiabilidade_platt', out)
+
+
+def enc_tables(enc, sens, out):
+    g = enc['encoding_by_group'].set_index('group').loc[ENC_ORDER].reset_index()
+    save_table(pd.DataFrame({'Grupo': g.group.map(lambda x: NAME.get(x, x)), 'Vídeos': g.n, 'FPS (mín–máx)': [f'{a:g}–{b:g}' for a, b in zip(g.fps_min, g.fps_max)],
+                             'FPS mediano': g.fps_median.map(lambda x: f'{x:g}'), 'Duração mediana (s)': g.duration_median.map(lambda x: f'{x:.2f}'.replace('.', ',')),
+                             'Taxa de bits mediana (Mb/s)': (g.bit_rate_median / 1e6).map(lambda x: f'{x:.2f}'.replace('.', ',')),
+                             'bpp mediano': g.bpp_median.map(f3), 'Fração com bpp<0,07': g.share_bpp_lt_007.map(f3), 'Codec': g.codecs}),
+               'T13_codificacao_por_grupo', 'Codificação dos arquivos por grupo (metadados do arquivo, ffprobe)', out,
+               'Todos os vídeos são H.264 1280×720. bpp = taxa de bits / (largura × altura × fps).')
+    m = enc['metadata_controls_metrics']
+    rows = []
+    for fam in (*FOLDS, 'macro_open', 'macro_commercial'):
+        row = [NAME.get(fam, 'Macro abertas' if fam == 'macro_open' else 'Macro comerciais')]
+        for arm in META_LABEL:
+            if fam.startswith('macro'):
+                group = 'open' if fam == 'macro_open' else 'commercial'
+                r = m[(m.arm == arm) & (m.group == group) & (m.family == 'macro') & (m.rule == 'youden')].iloc[0]
+            else:
+                group = 'open' if fam in FAMILIES else 'commercial'
+                r = m[(m.arm == arm) & (m.group == group) & (m.family == fam) & (m.rule == 'youden')].iloc[0]
+            row.append(f'{f3(r.auroc)} [{f3(r.auroc_lo)}; {f3(r.auroc_hi)}]')
+        for arm in ('spatial', 'combined'):
+            group = ('open' if fam in FAMILIES or fam == 'macro_open' else 'commercial')
+            family = 'macro' if fam.startswith('macro') else fam
+            r = sens['metrics'][(sens['metrics'].model == 'ridge') & (sens['metrics'].arm == arm) & (sens['metrics'].group == group)
+                                & (sens['metrics'].family == family) & (sens['metrics'].rule == 'youden')].iloc[0]
+            row.append(f'{f3(r.auroc)} [{f3(r.auroc_lo)}; {f3(r.auroc_hi)}]')
+        rows.append(row)
+    save_table(pd.DataFrame(rows, columns=['Fold', *META_LABEL.values(), 'Braço espacial (Ridge)', 'Braço combinado (Ridge)']),
+               'T14_controle_metadados', 'AUROC de controles só com metadados × braços (pós-hoc)', out,
+               'Controles não usam nenhum descritor de sinal. IC percentil 95% por origem.')
+    s = enc['strata_auroc']
+    rows = []
+    for _, r in s.iterrows():
+        rows.append([{'train_oof': 'Treino (OOF)', 'reserved_open': 'Reservados abertos', 'reserved_commercial': 'Reservados comerciais'}[r.base],
+                     MODEL_NAME[r.model], ARM_LABEL[r.arm], r.stratifier, r.band, int(r.n_real), int(r.n_fake),
+                     'NA' if not np.isfinite(r.auroc) else f'{f3(r.auroc)} [{f3(r.lo)}; {f3(r.hi)}]'])
+    save_table(pd.DataFrame(rows, columns=['Base', 'Modelo', 'Braço', 'Estratificador', 'Faixa', 'Reais', 'Falsos', 'AUROC [IC 95%]']),
+               'T15_auroc_por_codificacao', 'AUROC dos braços por faixa de codificação (pós-hoc)', out,
+               'NA = menos de 10 vídeos em alguma classe. Base "Treino (OOF)": escores fora da dobra, sem reservados.')
+    c = enc['calibration_metrics']
+    rows = []
+    for fam in FOLDS:
+        for model in ('ridge', 'hist_boosting'):
+            for method in ('platt', 'isotonic'):
+                r = c[(c.family == fam) & (c.model == model) & (c.arm == 'combined') & (c.method == method)].iloc[0]
+                rows.append([NAME[fam], MODEL_NAME[model], method, f3(r.prevalence), f3(r.mean_predicted), f3(r.brier), f3(r.log_loss), f3(r.ece5),
+                             f3(r.auroc), f3(r.tpr_p05), f3(r.tnr_p05)])
+    save_table(pd.DataFrame(rows, columns=['Fold', 'Modelo', 'Calibrador', 'Prevalência de falsos', 'Prob. média prevista', 'Brier', 'Log-loss',
+                                           'ECE (5 faixas)', 'AUROC', 'TPR (p ≥ 0,5)', 'TNR (p < 0,5)']),
+               'T16_calibracao', 'Calibração dos escores do braço combinado (calibrador ajustado só no treino; pós-hoc)', out,
+               'Platt mantém a AUROC; a isotônica pode criar empates. TPR/TNR no corte fixo p = 0,5.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--release', type=Path)
@@ -883,6 +1106,19 @@ def main():
             fig_sens_delta(sens, out)
         if want('tables'):
             sens_tables(sens, out)
+    enc = _enc(release)
+    if enc is not None and sens is not None:
+        groups = _groups(d)
+        if want('F16'):
+            fig_encoding(enc, out, groups)
+        if want('F17'):
+            fig_meta_controls(enc, sens, out)
+        if want('F18'):
+            fig_strata(enc, out)
+        if want('F19'):
+            fig_reliability(enc, out)
+        if want('tables'):
+            enc_tables(enc, sens, out)
     copy_existing(out)
     generated = [p for p in out.rglob('*') if p.is_file() and p.name not in ('README.md', 'manifest.json')]
     write_readme(out, generated)

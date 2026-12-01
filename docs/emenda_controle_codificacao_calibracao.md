@@ -1,6 +1,6 @@
 # Emenda 3 (pós-hoc): controle de codificação e calibração
 
-**Status: PROPOSTA, registrada em commit antes da execução.** O autor pediu a execução em 01/12/2026 ("vamos fazer o controle de codificação e calibração"). Como na Emenda 2, esta emenda é **pós-hoc** (reservados e comerciais já foram abertos com o Ridge) e não altera `methodology/protocol.json`, o endpoint primário, os braços, a janela, as partições nem o estimador primário. Emendas anteriores: `docs/emenda_metricas_limiar.md`, `docs/emenda_modelos_sensibilidade.md`.
+**Status: EXECUTADA em 01/12/2026** (registrada em commit `a50ac06` antes da execução; resultados em `docs/resultados_emenda3_codificacao_calibracao.md`). O autor pediu a execução em 01/12/2026 ("vamos fazer o controle de codificação e calibração"). Como na Emenda 2, esta emenda é **pós-hoc** (reservados e comerciais já foram abertos com o Ridge) e não altera `methodology/protocol.json`, o endpoint primário, os braços, a janela, as partições nem o estimador primário. Emendas anteriores: `docs/emenda_metricas_limiar.md`, `docs/emenda_modelos_sensibilidade.md`.
 
 ## 1. Por que existe
 

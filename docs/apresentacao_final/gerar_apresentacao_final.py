@@ -182,7 +182,7 @@ def build():
     # 2 ------------------------------------------------------- o duelo (visão)
     s = new("O estudo em uma imagem: quem vence quem?", "Visão geral",
             notes="Resumo do tom do trabalho. Cada duelo tem um critério declarado antes de olhar o teste; "
-                  "o placar completo aparece no slide 24.")
+                  "o placar completo aparece perto do fim.")
     rows = [("1", "Espacial", "Espacial + temporal", "Os derivados temporais ajudam?"),
             ("2", "Famílias abertas", "Geradores comerciais", "O sinal vale fora do treino?"),
             ("3", "Modelo linear (Ridge)", "Modelos não lineares", "O resultado depende do classificador?")]
@@ -192,14 +192,6 @@ def build():
         duel(s, a, b, y=y, h=.62, size=17, x=1.3, w=7.7)
         text(s, q, 9.35, y + .13, 3.4, .5, 17, True, PURPLE)
     text(s, "Mesmos vídeos, mesmas partições, mesma régua. Só muda o que está em disputa.", .65, 6.2, 12, .4, 17, False, GRAY)
-
-    # 3 ---------------------------------------------------------- problema
-    s = new("Por que isso importa", "Motivação", "DF26 (Shykula et al., 2026)",
-            notes="Contexto. Detectores costumam perder desempenho quando o gerador muda. Uma decisão auditável exige saber quais sinais pesaram.")
-    bullets(s, ["Vídeos gerados por IA evoluem mais rápido que os detectores.",
-                "Detectores tendem a falhar quando o gerador muda.",
-                "Uma decisão auditável precisa mostrar quais sinais pesaram.",
-                "Aqui: sinais definidos à mão, por região do rosto, sem aprender representação."], y=2.0, step=1.05)
 
     # 4 ------------------------------------------------------- pergunta
     s = new("Pergunta e hipótese", "Desenho do estudo",
@@ -299,18 +291,6 @@ def build():
     text(s, "Controle Q: um modelo que só vê \"o que foi extraído\" mede o atalho de disponibilidade.", .65, 4.75, 12, .5, 19, True, PURPLE)
     text(s, "Sem valor-p, só estimativa e intervalo. Detalhes na apresentação parcial.", .65, 5.4, 12, .4, 16, False, GRAY)
 
-    # 13 ------------------------------------------------------- cobertura
-    s = new("A extração cobre quase tudo", "Qualidade dos dados", "coverage.csv • revisão regional",
-            notes="Materialização de 2.067 vídeos sem falhas. 4 vídeos sem rosto (uma origem reservada) foram pontuados com as demais regiões. "
-                  "2.997 de 3.045 colunas retidas. Cobertura não equivale a qualidade da região.")
-    for i, (n, label, col) in enumerate([("2.067", "vídeos materializados", PURPLE), ("0", "falhas de extração", TEAL),
-                                        ("2.997", "de 3.045 colunas retidas", MAGENTA)]):
-        x = .65 + i * 4.15
-        text(s, n, x, 2.0, 3.85, 1.0, 50, True, col)
-        text(s, label, x, 3.1, 3.85, .6, 19, True)
-    text(s, "4 vídeos sem rosto foram pontuados só com as outras regiões.", .65, 4.5, 12, .5, 20)
-    text(s, "Cobertura não equivale a qualidade da região.", .65, 5.2, 12, .5, 20, True, PURPLE)
-
     # 14 ------------------------------------------------------- R1
     s = figure_slide("Resultado 1: famílias abertas são separadas", "Resultados", "F5_auroc_por_fold.png",
                      [("0,81 a 0,86", "AUROC de X nas 3 abertas. Média 0,843.", PURPLE),
@@ -340,7 +320,7 @@ def build():
     s = figure_slide("Com o limiar do treino, o desempenho é moderado", "Limiar", "F7_curvas_roc.png",
                      [("TPR 0,41 × 0,24", "Falsos detectados a 5% de falsos alarmes (X × Y, média dos folds abertos).", PURPLE),
                       ("TNR 0,83 a 0,91", "Reais preservados nas abertas.", TEAL),
-                      ("Escore ≠ probabilidade", "Sem calibração. 57 reais dão resolução de 1/57.", MAGENTA)],
+                      ("Escore ≠ probabilidade", "Calibração testada (Emenda 3). 57 reais dão resolução de 1/57.", MAGENTA)],
                      "F7 • curvas ROC • limiar de Youden calculado só no treino",
                      "TPR a 5% de falsos alarmes, média dos 3 folds abertos (T6): 0,406 no espacial e 0,242 no combinado.",
                      pair=("X · espacial", "Y · espacial + temporal"))
@@ -366,7 +346,7 @@ def build():
            ["Boosting · Y", "0,953", "0,256"]],
           [5.6, 2.4, 4.0], y=2.35, row_h=.62, size=18, bold_first=True)
     text(s, "A ordenação melhora muito com não lineares; a decisão em um limiar fixo, não.", .65, 5.55, 12, .45, 19, True, PURPLE)
-    text(s, "Hipótese, não conclusão: falta controlar FPS, compressão e resolução.", .65, 6.05, 12, .4, 16, False, GRAY)
+    text(s, "Consistente com dependência de FPS e codificação (próximos slides), mas não provado.", .65, 6.05, 12, .4, 16, False, GRAY)
 
     # 20 ------------------------------------------------------- Q
     s = figure_slide("Braços × controle: não é só atalho", "Controle de disponibilidade", "F10_controle_q.png",
@@ -375,6 +355,38 @@ def build():
                       ("Mas não é zero", "Alguma informação vem da disponibilidade.", MAGENTA)],
                      "F10 • Q usa só frações de descritores finitos por região",
                      "Q acima de 0,5 indica algum atalho de extração; não explica sozinho o desempenho.")
+
+    # 20b -------------------------------------------------- codificação
+    s = figure_slide("O arquivo sozinho já separa real e falso", "Controle de codificação", "F16_codificacao_por_grupo.png",
+                     [("Duração fixa", "Falsos abertos: 5,042 a 5,062 s. Reais: 5,000 a 5,015 s.", PURPLE),
+                      ("bpp 0,04 × 0,14", "Falsos abertos têm cerca de 3 vezes menos bits por pixel.", MAGENTA),
+                      ("16 fps e 30 fps", "Wan 2.2 é todo 16 fps; Wan 2.6, todo 30 fps.", TEAL)],
+                     "F16 • metadados do arquivo (ffprobe) • Emenda 3, controle pós-hoc",
+                     "Todos os vídeos são H.264 1280x720. Duração e nº de quadros são fixos por gerador. Descobrimos isso ao inspecionar os metadados, sem olhar escores, e o registramos na Emenda 3 antes de rodar as análises.",
+                     pair=("Reais: 24, 25, 30 fps", "Falsos: um FPS por gerador"))
+
+    s = figure_slide("Só com metadados, AUROC 1,000 nas abertas", "Controle de codificação", "F17_controle_metadados.png",
+                     [("1,000", "AUROC só com FPS, duração e nº de quadros, nas 3 abertas.", PURPLE),
+                      ("0,84 e 0,85", "AUROC dos braços de sinais nas mesmas abertas.", MAGENTA),
+                      ("Não generaliza", "Nos comerciais o atalho se inverte (Veo, Wan 2.6).", TEAL)],
+                     "F17 • controle pós-hoc • IC 95% por origem • sem nenhum descritor de sinal",
+                     "Um modelo que nunca vê o rosto separa as famílias abertas melhor que os braços. Isso é um atalho do dataset, não prova de que os braços o usem.",
+                     pair=("Só metadados do arquivo", "Sinais forenses (braços)"))
+
+    s = figure_slide("Mesma codificação: os braços ainda separam", "Controle de codificação", "F18_auroc_por_codificacao.png",
+                     [("0,89 a 1,00", "AUROC dentro de bpp parecido e de 24 fps (escores do treino).", PURPLE),
+                      ("Evidência parcial", "Duração e nº de quadros continuam confundidos com a classe.", MAGENTA),
+                      ("24 fps, comerciais", "O braço espacial cai a 0,51 a 0,63; o temporal sustenta 0,84 a 0,88 (RF e boosting).", TEAL)],
+                     "F18 • escores fora da dobra do treino (sem reservados) • faixas definidas antes da análise",
+                     "Estratos com menos de 10 vídeos em uma classe não são estimados. O controle definitivo é recodificar todos os vídeos.")
+
+    s = figure_slide("Calibrar não resolve a transferência", "Calibração", "F19_confiabilidade_platt.png",
+                     [("Ridge", "A probabilidade subestima os falsos (ECE 0,07 a 0,24).", PURPLE),
+                      ("Boosting", "Brier 0,06 a 0,10 nos folds de 24 fps; 0,65 no Wan 2.2.", MAGENTA),
+                      ("AUROC igual", "Calibrar muda a escala, não a ordenação nem o deslocamento.", TEAL)],
+                     "F19 • calibrador Platt ajustado só no treino • braço combinado, Ridge",
+                     "O deslocamento entre geradores é de distribuição dos escores, não uma remapeação monótona.",
+                     pair=("Escore bruto", "Probabilidade (Platt)"))
 
     # 21 ------------------------------------------------------- linear x não linear
     s = figure_slide("Linear × não linear: o resultado depende do modelo?", "Sensibilidade (pós-hoc)", "F15_sensibilidade_delta.png",
@@ -388,10 +400,10 @@ def build():
     # 22 ------------------------------------------------------- por gerador
     s = figure_slide("Mas o boosting não ganha em todos os geradores", "Sensibilidade (pós-hoc)", "F14_sensibilidade_auroc.png",
                      [("0,92 a 0,98", "RF e boosting combinados em Hunyuan, LTX, Grok, Kling e Veo.", PURPLE),
-                      ("Queda no Wan", "Wan 2.2 (RF 0,66) e Wan 2.6 (RF 0,54, boosting 0,63).", MAGENTA),
+                      ("Acompanha o FPS", "Vai bem nos de 24 fps; cai no Wan 2.2 (16 fps) e no Wan 2.6 (30 fps).", MAGENTA),
                       ("Limiar não transfere", "Boosting nos comerciais: TPR 0,146, TNR 0,965.", TEAL)],
                      "F14 • Emenda 2 • AUROC por fold e braço",
-                     "Padrão por gerador é hipótese. Pode refletir artefato de codificação (FPS, compressão), ainda não testado.")
+                     "O padrão por gerador é consistente com dependência de codificação (Emenda 3), mas não é prova.")
 
     # 23 ------------------------------------------------------- placar
     s = new("Placar dos duelos", "Síntese",
@@ -401,8 +413,9 @@ def build():
            ["Interno × externo", "+0,04 a +0,06 × +0,008", "O ganho interno não se repete"],
            ["Abertas × comerciais (X)", "0,843 × 0,696", "Heterogêneo: Grok e Kling perto do acaso"],
            ["Ridge × boosting (Δ abertas)", "+0,008 × +0,077", "Boosting separa; pós-hoc"],
-           ["Braços × controle Q", "0,84 a 0,85 × 0,58", "Q mais baixo, mas não nulo"]],
-          [3.9, 4.0, 4.2], y=1.75, row_h=.78, size=17, bold_first=True)
+           ["Braços × controle Q", "0,84 a 0,85 × 0,58", "Q mais baixo, mas não nulo"],
+           ["Braços × metadados do arquivo", "0,85 × 1,000 (abertas)", "Atalho de codificação disponível"]],
+          [3.9, 4.0, 4.2], y=1.75, row_h=.72, size=17, bold_first=True)
 
     # 24 ------------------------------------------------------- conclusão
     s = new("Conclusões", "Síntese",
@@ -410,8 +423,9 @@ def build():
     bullets(s, ["Sinais explícitos separam famílias abertas não vistas: AUROC 0,81 a 0,86.",
                 "O ganho dos derivados temporais com o Ridge é inconclusivo (+0,008).",
                 "Nos comerciais, a generalização é heterogênea. Kling e Grok ficam perto do acaso.",
-                "O limiar do treino não transfere entre geradores.",
-                "Não é detector operacional, e não há evidência de violação física."], y=1.85, step=.88, size=21)
+                "Metadados do arquivo sozinhos separam as abertas (AUROC 1,000): atalho do dataset.",
+                "O limiar do treino não transfere entre geradores, e calibrar não resolve.",
+                "Não é detector operacional, e não há evidência de violação física."], y=1.8, step=.8, size=20)
 
     # 25 ------------------------------------------------------- limitações
     s = new("Limitações", "Limites",
@@ -419,8 +433,8 @@ def build():
     bullets(s, ["Independência por clipe e família, não por pessoa.",
                 "Mesmos 57 reais em todos os folds: o IC é otimista.",
                 "Só pessoas falando; sem testes de perturbação.",
-                "Sem calibração; escores não são probabilidades.",
-                "Classificadores não lineares são pós-hoc; falta controle de FPS e codificação."], y=1.85, step=.88, size=21)
+                "Calibração não corrige o limiar entre geradores.",
+                "Controle de codificação só com metadados; falta recodificar os vídeos."], y=1.85, step=.88, size=21)
 
     # 26 ------------------------------------------------------- próximos passos
     s = new("Próximos passos: incluir detectores comerciais", "Próximos passos",
@@ -432,16 +446,18 @@ def build():
                 "Testar a combinação: sinais explícitos + escore do detector.",
                 "Ver onde os dois erram em conjunto, e onde se complementam."], y=2.4, step=.95, size=20)
 
-    # 27 ------------------------------------------------------- melhorar
+    # 27 ---------------------------------------------------- melhorar
     s = new("Próximos passos: como melhorar o método", "Próximos passos",
-            notes="Prioridade: o controle de codificação, porque define se o ganho do boosting é sinal ou formato do arquivo.")
+            notes="Prioridade: a recodificação controlada, porque decide se o desempenho vem do sinal do gerador ou do formato do arquivo. "
+                  "O pipeline servível é viável, mas um teste ao vivo seria demonstração, não validação.")
     table(s, ["Frente", "O que fazer"],
-          [["Controle de codificação", "FPS, compressão e resolução como controle do padrão por gerador"],
+          [["Recodificação controlada", "Mesma duração, FPS e taxa de bits para todos; reextrair e reavaliar"],
            ["Robustez", "Perturbações: recompressão, redimensionamento, ruído"],
-           ["Calibração", "Transformar escore em probabilidade e reavaliar o limiar"],
+           ["Calibração por domínio", "Calibrar não bastou; testar adaptação ao gerador-alvo"],
            ["Mais geradores e domínios", "Treinar com comerciais; sair de pessoas falando"],
-           ["Fusão real", "Avaliar o ensemble por especialistas no teste reservado"]],
-          [3.9, 8.2], y=1.85, row_h=.82, size=17, bold_first=True)
+           ["Fusão real", "Avaliar o ensemble por especialistas no teste reservado"],
+           ["Pipeline e modelo servível", "Treino em yaml a partir do Gold, modelo salvo e demo ao vivo"]],
+          [3.9, 8.2], y=1.8, row_h=.74, size=17, bold_first=True)
 
     # 28 ------------------------------------------------------- fechamento
     s = new("O que levar daqui", "Fechamento",
@@ -449,7 +465,7 @@ def build():
     text(s, "Sinais explícitos têm valor real, mas limitado,\ne o limite aparece quando o gerador muda.",
          .65, 2.1, 12, 1.4, 30, True, PURPLE)
     rect(s, .65, 3.9, 1.05, .075, MAGENTA)
-    text(s, "Contribuição: um protocolo auditável que mostra onde o método funciona e onde não funciona.",
+    text(s, "Contribuição: um protocolo auditável que mostra onde o método funciona, onde não funciona e o atalho de codificação que ele mesmo encontrou.",
          .65, 4.3, 11.8, .9, 22)
     text(s, "Obrigado • Perguntas?", .65, 5.7, 10, .5, 20, False, GRAY)
 

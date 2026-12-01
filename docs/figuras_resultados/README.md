@@ -46,6 +46,34 @@ Cada item abaixo traz **o que mostra, como ler e o limite**, para servir de base
 - **Limite:** Descritivo, sem correção de multiplicidade. O IC do Ridge é o do endpoint primário e os demais são exploratórios.
 - **Arquivos:** `figuras/F15_sensibilidade_delta.pdf`, `figuras/F15_sensibilidade_delta.png`
 
+## F16. Codificação dos arquivos por grupo (Emenda 3, pós-hoc)
+
+- **O que mostra:** Esquerda: bits por pixel (bpp) de cada vídeo por grupo (real e famílias geradoras), com a faixa de corte 0,07. Direita: taxa de quadros por grupo.
+- **Como ler:** Se os grupos ocupam faixas diferentes, a codificação sozinha pode separar real e falso. Os falsos abertos concentram-se em bpp baixo; Wan 2.2 é todo 16 fps e Wan 2.6 todo 30 fps.
+- **Limite:** Metadados do arquivo inteiro, não da janela de 4 s. Mostra disponibilidade de um atalho, não prova que o modelo o use.
+- **Arquivos:** `figuras/F16_codificacao_por_grupo.pdf`, `figuras/F16_codificacao_por_grupo.png`
+
+## F17. Controles só com metadados × braços (Emenda 3, pós-hoc)
+
+- **O que mostra:** AUROC por fold de modelos que veem apenas metadados de codificação (todos; só compressão; só tempo) ao lado dos braços espacial e espacial + temporal.
+- **Como ler:** Um controle de metadados próximo ou acima dos braços indica que a codificação é um atalho disponível. Um controle muito abaixo indica que os braços usam algo além disso.
+- **Limite:** Não é causal: metadados não capturam tudo o que a compressão faz nos pixels. O controle definitivo é recodificar todos os vídeos (próximo passo).
+- **Arquivos:** `figuras/F17_controle_metadados.pdf`, `figuras/F17_controle_metadados.png`
+
+## F18. AUROC dos braços por faixa de codificação (Emenda 3, pós-hoc)
+
+- **O que mostra:** AUROC dos braços (Ridge, Random Forest, boosting) por faixa de bpp e por classe de FPS, nos escores fora da dobra do treino (sem reservados nem comerciais). Estratos com menos de 10 vídeos por classe não são estimados.
+- **Como ler:** Se o AUROC se mantém dentro de uma faixa de codificação semelhante, a separação não se explica só pela codificação. Se cai para perto de 0,5, o atalho explica boa parte.
+- **Limite:** Descritivo. Estratos de reais com bpp baixo são pequenos. Faixas definidas antes da análise (Emenda 3).
+- **Arquivos:** `figuras/F18_auroc_por_codificacao.pdf`, `figuras/F18_auroc_por_codificacao.png`
+
+## F19. Diagrama de confiabilidade após calibração Platt (Emenda 3, pós-hoc)
+
+- **O que mostra:** Probabilidade prevista × frequência observada de falsos nos reservados, braço combinado, calibrador ajustado só no treino. Uma linha por fold.
+- **Como ler:** Próximo da diagonal = bem calibrado. Linhas abaixo da diagonal = probabilidade superestimada.
+- **Limite:** Calibração balanceada ignora a mudança de prevalência entre treino e teste. Calibrar não muda a AUROC nem resolve o deslocamento do limiar entre geradores.
+- **Arquivos:** `figuras/F19_confiabilidade_platt.pdf`, `figuras/F19_confiabilidade_platt.png`
+
 ## F2. Desenho do protocolo (contrato por fold)
 
 - **O que mostra:** Quem treina e quem é pontuado em cada um dos 7 folds; os 57 reais reservados são os mesmos em todos.
@@ -119,6 +147,30 @@ Cada item abaixo traz **o que mostra, como ler e o limite**, para servir de base
 - **O que mostra:** Tabela (CSV, Markdown e LaTeX).
 - **Como ler:** Escolha só com dados de treino. O AUROC OOF do treino é otimista por ter sido usado na seleção.
 - **Arquivos:** `tabelas/T12_hiperparametros.csv`, `tabelas/T12_hiperparametros.md`, `tabelas/T12_hiperparametros.tex`
+
+## T13_codificacao_por_grupo. Codificação dos arquivos por grupo (metadados do arquivo, ffprobe)
+
+- **O que mostra:** Tabela (CSV, Markdown e LaTeX).
+- **Como ler:** Todos os vídeos são H.264 1280×720. bpp = taxa de bits / (largura × altura × fps).
+- **Arquivos:** `tabelas/T13_codificacao_por_grupo.csv`, `tabelas/T13_codificacao_por_grupo.md`, `tabelas/T13_codificacao_por_grupo.tex`
+
+## T14_controle_metadados. AUROC de controles só com metadados × braços (pós-hoc)
+
+- **O que mostra:** Tabela (CSV, Markdown e LaTeX).
+- **Como ler:** Controles não usam nenhum descritor de sinal. IC percentil 95% por origem.
+- **Arquivos:** `tabelas/T14_controle_metadados.csv`, `tabelas/T14_controle_metadados.md`, `tabelas/T14_controle_metadados.tex`
+
+## T15_auroc_por_codificacao. AUROC dos braços por faixa de codificação (pós-hoc)
+
+- **O que mostra:** Tabela (CSV, Markdown e LaTeX).
+- **Como ler:** NA = menos de 10 vídeos em alguma classe. Base "Treino (OOF)": escores fora da dobra, sem reservados.
+- **Arquivos:** `tabelas/T15_auroc_por_codificacao.csv`, `tabelas/T15_auroc_por_codificacao.md`, `tabelas/T15_auroc_por_codificacao.tex`
+
+## T16_calibracao. Calibração dos escores do braço combinado (calibrador ajustado só no treino; pós-hoc)
+
+- **O que mostra:** Tabela (CSV, Markdown e LaTeX).
+- **Como ler:** Platt mantém a AUROC; a isotônica pode criar empates. TPR/TNR no corte fixo p = 0,5.
+- **Arquivos:** `tabelas/T16_calibracao.csv`, `tabelas/T16_calibracao.md`, `tabelas/T16_calibracao.tex`
 
 ## T1_composicao. Composição por fold: vídeos por partição e classe
 

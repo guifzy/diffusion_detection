@@ -1,6 +1,6 @@
 # Consolidado do projeto: detecção de vídeos gerados por IA com sinais forenses explícitos
 
-**Documento-mestre de referência** · consolida os Markdown anteriores de `docs/` (mapa de origem na seção 16) e **referencia** as emendas `docs/emenda_metricas_limiar.md` (seção 5.5) e `docs/emenda_modelos_sensibilidade.md` (seção 5.6) · estado em **1º de dezembro de 2026**.
+**Documento-mestre de referência** · consolida os Markdown anteriores de `docs/` (mapa de origem na seção 16) e **referencia** as emendas `docs/emenda_metricas_limiar.md` (seção 5.5), `docs/emenda_modelos_sensibilidade.md` (seção 5.6) e `docs/emenda_controle_codificacao_calibracao.md` (seção 5.7) · estado em **1º de dezembro de 2026**.
 
 Finalidade: (1) explicar o projeto inteiro em um só lugar, do problema ao pipeline, dos sinais ao protocolo, dos resultados às limitações; (2) servir de **fonte única para preencher o artigo**, com a classificação de cada afirmação em *confirmada*, *exploratória*, *planejada* ou *proibida*; (3) registrar o que foi decidido, por quê, e o que ainda falta.
 
@@ -37,6 +37,7 @@ Convenções de status usadas ao longo do texto:
 | Emenda 1 (métricas secundárias e regra de limiar) + script `methodology/secondary_metrics.py` | **[CONFIRMADO]** aprovada em 01/12/2026 e registrada em nova liberação (6.6) |
 | Pontuação do benchmark (`score`) | **[CONFIRMADO]** executada em 01/12/2026; `results/` imutável; 0 falhas, 0 abstenções (seção 11.7) |
 | Métricas secundárias (`secondary_metrics`) | **[CONFIRMADO]** executadas após o `score`; descritivas (seção 11.7) |
+| Emenda 3 (controle de codificação e calibração) + script `methodology/encoding_calibration.py` | **[CONFIRMADO]** registrada (`a50ac06`) antes de rodar; executada uma vez em 01/12/2026; pós-hoc (seção 11.9). **Achado:** metadados do arquivo (duração, nº de quadros, FPS) separam os falsos abertos dos reais com AUROC 1,000; ameaça de validade |
 | Emenda 2 (sensibilidade ao classificador: logística, Random Forest, boosting) + script `methodology/model_sensitivity.py` | **[CONFIRMADO]** aprovada e registrada (`89261a3`) antes de rodar; executada uma vez em 01/12/2026; pós-hoc (seção 11.8) |
 | Figuras e tabelas para slides/artigo (`methodology/make_figures.py`, `docs/figuras_resultados/`) | **[CONFIRMADO]** geradas por script versionado com checagem contra o endpoint oficial |
 | Revisão humana de regiões | **[PARCIAL]** 150/186 frames; sem suporte para perfil |
@@ -210,6 +211,12 @@ AUC absoluta univariada (`max(AUC, 1−AUC)`, via Mann-Whitney U) é triagem exp
 - **Modelos e grades fixas.** Regressão logística L2 balanceada (C ∈ {0,01; 0,1; 1; 10}), Random Forest (500 árvores; `max_features` ∈ {sqrt, 0,3}; `min_samples_leaf` ∈ {1, 5}) e boosting por histograma (`learning_rate` ∈ {0,05; 0,1}; `max_depth` ∈ {3, nenhum}; 200 iterações com parada antecipada). Mesmos 7 folds, braços, pré-processamento, limiar T-Youden, métricas e bootstrap da Emenda 1.
 - **Escolha de hiperparâmetros** só nas 3 dobras internas por origem do treino (AUROC OOF); o OOF do vencedor também gera o limiar (levemente otimista, declarado).
 - **Implementação.** `methodology/model_sensitivity.py` fora de `src/`, ambiente `.venv-sensitivity` (lock do método + scikit-learn 1.8.0), recusa rodar com emenda/script não commitados; lê só artefatos já publicados. Saída imutável em `model_sensitivity/`.
+
+### 5.7. Emenda 3: controle de codificação e calibração (`docs/emenda_controle_codificacao_calibracao.md`)
+
+- **Natureza.** Análise **pós-hoc**, registrada em commit (`a50ac06`) **antes** da execução; o Ridge segue como resultado principal. As faixas de estratificação (bpp < 0,07, 0,07 a 0,15, ≥ 0,15; FPS 16, 24, ≥ 25) foram definidas a partir de uma inspeção **só dos metadados dos arquivos**, sem olhar escores, e declaradas na emenda.
+- **Análises.** (A) descrição da codificação por grupo; (B) controles só com metadados (Ridge, Random Forest, boosting) nos 7 folds; (C) AUROC dos braços por faixa de bpp e de FPS (escores OOF do treino e reservados); (D) calibração Platt e isotônica ajustada só no treino (Brier, log-loss, ECE); (E) verificação contra os artefatos publicados.
+- **Implementação.** `methodology/encoding_calibration.py` fora de `src/`, ambiente `.venv-sensitivity`; reutiliza Emendas 1 e 2; metadados via `ffprobe`. Saída imutável em `encoding_calibration/`.
 
 ---
 
@@ -554,6 +561,20 @@ Detalhes e tabelas em `docs/resultados_emenda2_sensibilidade.md` (figuras F14, F
 
 ---
 
+### 11.9. Controle de codificação e calibração (Emenda 3, 01/12/2026) [CONFIRMADO como execução; PÓS-HOC como análise]
+
+Detalhes e tabelas em `docs/resultados_emenda3_codificacao_calibracao.md` (figuras F16 a F19; tabelas T13 a T16).
+
+- **Verificação:** os escores recalculados reproduzem `predictions.csv` e `model_sensitivity/metrics.csv` (diferença máxima 7e-14).
+- **Codificação (A):** todos os vídeos são H.264 1280×720; a **duração e o número de quadros são fixos por gerador** (Hunyuan, LTX, Kling 5,042 s; Wan 2.2 5,062 s a 16 fps; Grok 6,042 s; Wan 2.6 5,000 s a 30 fps) contra 5,000 a 5,015 s dos reais. Bits por pixel (mediana): falsos abertos 0,041 a 0,044; reais 0,136; comerciais 0,110 a 0,214.
+- **Controles só com metadados (B):** nas famílias abertas, **AUROC 1,000** (todos os metadados, Ridge, RF e boosting; só tempo, Ridge) e 0,947 só com compressão, **acima dos braços de sinais (0,843 e 0,851)**. Nos comerciais o atalho não generaliza (0,49 a 0,89; Veo e Wan 2.6 saem invertidos, pois o Wan 2.6 tem duração 5,000 s como os reais).
+- **Braços dentro de codificação semelhante (C):** nos escores OOF do treino, o AUROC dos braços permanece 0,89 a 1,00 em bpp < 0,07, bpp 0,07 a 0,15 e 24 fps. Evidência **parcial** contra explicação só por bpp ou FPS; duração e nº de quadros continuam confundidos com a classe nesses estratos. Nos reservados comerciais em 24 fps, o espacial cai para 0,51 a 0,63 e o combinado se mantém em 0,61 (Ridge), 0,84 (RF) e 0,88 (boosting).
+- **Padrão do boosting:** vai bem nos geradores de 24 fps como os falsos do treino (AUROC 0,95 a 0,98) e colapsa em Wan 2.2 (16 fps) e Wan 2.6 (30 fps): consistente com dependência de codificação, **não provado**.
+- **Calibração (D):** Ridge combinado com Platt tem ECE 0,07 a 0,24 e subestima os falsos; boosting combinado tem Brier 0,06 a 0,10 nos folds de 24 fps mas 0,65 (Wan 2.2) e 0,43 (Wan 2.6). Calibrar mantém a AUROC e **não resolve** a transferência entre geradores.
+- **Cuidados:** nenhuma leitura é causal; metadados do arquivo inteiro, não da janela; o controle definitivo é recodificar todos os vídeos para parâmetros comuns e reextrair (pendência 6b).
+
+---
+
 ## 12. Validade, limites e ameaças
 
 | Tema | Limite / ação |
@@ -629,7 +650,7 @@ PT: *Sinais forenses interpretáveis para detecção de vídeos gerados por IA s
 
 **Permitidas** (com versão e status): resultado primário inconclusivo (Δ +0,008, IC −0,043 a +0,055); AUROC macro 0,843 (spatial) nas abertas; métricas secundárias descritivas da Emenda 1; sensibilidade ao classificador **rotulada como pós-hoc** (11.8); uma representação explícita com 609 atributos (285 espaciais + 324 temporais) por tipo regional; protocolo por clipe/família, reais e falsos no teste, comerciais evaluation-only; cobertura de regiões e denominadores (seção 11.6); verificação de timestamps frame/FPS em 124 vídeos; ganhos B3−B1 em validação interna **como exploratório**; Ridge ponderado; endpoint e IC conforme 5.3.
 
-**[PROIBIDO]** até haver evidência: chamar o boosting (ou qualquer modelo) de "melhor" ou tratar a Emenda 2 como confirmatória; explicar o padrão por gerador como artefato facial sem controle de codificação; generalização por pessoa/gravação/canal; robustez em perfil; "teste comercial intocado"; detector universal; probabilidade de falsidade/acurácia operacional; localização causal da manipulação; aceleração física; PRNU/ruído de sensor; sombra geométrica; validação anatômica de olhos/boca; superioridade sobre detectores profundos; equivalência por IC que contém zero; atribuir ganho a contrastes não fornecidos; usar as AUCs da primeira EDA (vazamento de origem).
+**[PROIBIDO]** até haver evidência: atribuir o AUROC dos braços ao "sinal do gerador" sem citar o controle de codificação (metadados do arquivo separam os falsos abertos com AUROC 1,000); chamar o boosting (ou qualquer modelo) de "melhor" ou tratar a Emenda 2 como confirmatória; explicar o padrão por gerador como artefato facial sem controle de codificação; generalização por pessoa/gravação/canal; robustez em perfil; "teste comercial intocado"; detector universal; probabilidade de falsidade/acurácia operacional; localização causal da manipulação; aceleração física; PRNU/ruído de sensor; sombra geométrica; validação anatômica de olhos/boca; superioridade sobre detectores profundos; equivalência por IC que contém zero; atribuir ganho a contrastes não fornecidos; usar as AUCs da primeira EDA (vazamento de origem).
 
 ### 13.6. Critérios para decidir pela submissão
 
@@ -645,7 +666,8 @@ Teste com ambas as classes sem sobreposição indevida; cobertura regional docum
 4. Resultados comerciais por gerador (Grok, Kling, Veo, Wan 2.6) como análise separada; Wan 2.6 pode compartilhar arquitetura com Wan 2.2 (não é OOD puro).
 5. Completar/estender a revisão humana (perfil, olhos/boca, dupla anotação de subconjunto) ou restringir a conclusão ao escopo registrado.
 6. **Slides primeiro**, depois o artigo: plano em `docs/plano_atualizacao_artigo_resultados.md` (11 = slides); decisões pendentes do autor: duração, formato (PPTX ou página) e identidade visual. Edição do `.tex` só após aprovação. Revisar referências em fontes primárias.
-6b. Controle de metadados de codificação (taxa de quadros, compressão, resolução) para testar se o ganho do boosting por gerador reflete artefato facial ou propriedades do vídeo (hipótese aberta da 11.8).
+6b. **Parcialmente feito (Emenda 3, 11.9):** controle de metadados de codificação executado. Resultado: duração, nº de quadros e FPS separam perfeitamente os falsos abertos dos reais; os braços mantêm separação dentro de faixas de bpp e FPS (evidência parcial). **Pendente (controle definitivo):** recodificar todos os vídeos para duração, FPS e taxa de bits comuns, reextrair (~9 h) e refazer a avaliação; sem isso, o padrão por gerador do boosting segue hipótese.
+6c. **Pipeline de treino e modelo servível (ainda não existe):** estágio DVC de treino a partir do Gold, modelo final salvo e servidor de inferência para um vídeo (viável; ver conversa de 01/12/2026). O protocolo registra `deployment_threshold: not_selected`; um teste ao vivo seria demonstração, não validação, e sofre do mesmo atalho de codificação.
 7. Backup fora do host (risco aceito até lá); restauração em outra máquina; fixar ambiente containerizado.
 8. Extensões futuras (fora do escopo): lags em segundos, janelas, MiniROCKET/catch22/tsfresh, GRU/CNN temporal, encoders congelados, detectores externos congelados, calibração/limiar, baselines logística/RF/boosting (feitos como sensibilidade pós-hoc, 11.8), Lomb-Scargle, FFT por máscara, SRM/wavelets, rPPG, reflexos oculares.
 
@@ -680,6 +702,7 @@ Teste com ambas as classes sem sobreposição indevida; cobertura regional docum
 | `apresentacao_parcial/README.md` e `roteiro.md` | 3.1, 12, 15 (slides: 56; mapas forenses de um frame; sem desempenho fictício) |
 | `emenda_metricas_limiar.md` (novo, 01/12/2026) | 1, 5.4, 5.5, 6.6, 6.7, 14 |
 | `emenda_modelos_sensibilidade.md` (aprovada, 01/12/2026) | sensibilidade pós-hoc ao classificador (logística, RF, boosting) |
+| `emenda_controle_codificacao_calibracao.md` e `resultados_emenda3_codificacao_calibracao.md` (01/12/2026) | controle de codificação (metadados do arquivo) e calibração, pós-hoc |
 | `resultados_emenda2_sensibilidade.md` (01/12/2026) | resultados da sensibilidade ao classificador (T10–T12, F14–F15) |
 | `figuras_resultados/` (README, manifest; gerado por `methodology/make_figures.py`) | figuras F2–F15, V1 e tabelas T1–T12 para slides e artigo |
 | `plano_atualizacao_artigo_resultados.md` (novo, 01/12/2026) | 13 (plano por seção pós-benchmark, escopo real, explicações mínimas, figuras, tabelas e plano de slides) |

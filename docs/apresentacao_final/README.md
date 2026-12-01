@@ -1,6 +1,6 @@
 # Apresentação final do TCC (resultados)
 
-- `apresentacao_final.pptx`: 28 slides, mesma identidade visual da apresentação parcial (CEUB, Arial, roxo e magenta). Notas do apresentador em cada slide.
+- `apresentacao_final.pptx`: 30 slides (inclui controle de codificação e calibração, Emenda 3), mesma identidade visual da apresentação parcial (CEUB, Arial, roxo e magenta). Notas do apresentador em cada slide.
 - `apresentacao_final.pdf`: prévia gerada pelo LibreOffice (não é a renderização nativa do PowerPoint; confira fontes e quebras de linha ao abrir).
 - `gerar_apresentacao_final.py`: gerador. Só lê figuras de `docs/figuras_resultados/figuras/` e `assets/`; não calcula resultados. Rodar: `.venv/bin/python docs/apresentacao_final/gerar_apresentacao_final.py`.
 

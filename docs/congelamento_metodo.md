@@ -310,3 +310,5 @@ O diretorio da liberacao (`ba4934...`) e um link para o da materializacao (`595b
 ## Nota de 01/12/2026 (Emenda 2 e estado final)
 
 Estado: método congelado (`595b587`), pontuado em 01/12/2026, com a Emenda 1 (métricas e limiar) registrada em nova liberação (`ba49340`) antes do `score`. A Emenda 2 (sensibilidade ao classificador: logística, Random Forest, boosting) foi aprovada e registrada em commit (`89261a3`) **antes** de rodar `methodology/model_sensitivity.py`, sem nova liberação (análise pós-hoc que só lê artefatos já publicados). Resultados e cuidados em `resultados_emenda2_sensibilidade.md`. O endpoint primário (Δ +0,008, IC −0,043 a +0,055) não foi alterado.
+
+Nota de 01/12/2026 (posterior): a Emenda 3 (controle de codificação e calibração) foi registrada em commit (`a50ac06`) **antes** de rodar `methodology/encoding_calibration.py`, sem nova liberação (análise pós-hoc que só lê artefatos já publicados e os metadados dos arquivos). Resultados em `resultados_emenda3_codificacao_calibracao.md`. O endpoint primário não foi alterado.
