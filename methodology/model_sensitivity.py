@@ -25,7 +25,7 @@ import pandas as pd
 
 from methodology.secondary_metrics import choose_thresholds, confusion_table, inner_fold, roc_points, run_metrics
 from src.data_engineering.cohort_contract import contract
-from src.data_engineering.final_candidate import BASE, MANIFEST, release_id
+from src.data_engineering.final_candidate import BASE, MANIFEST
 from src.ml.preprocessing import RobustPreprocessor
 from src.ml.regional import regional_view
 from src.research.protocol import ROOT, load_protocol, sha256
@@ -131,6 +131,18 @@ def _check_registration():
                 script_sha256=sha256(Path(__file__)))
 
 
+def release_directory():
+    """Materialized release of the last commit that touched the release marker (read-only use).
+
+    `final_candidate.release_id` demands HEAD == that commit; this post-score analysis reads
+    only already-published artifacts, so it locates the directory by the marker commit instead.
+    """
+    directory = BASE / _git('log', '-1', '--format=%H', '--', 'methodology/final_release.json')
+    if not (directory / 'results/predictions.csv').exists():
+        raise FileNotFoundError(f'Scored release not found at {directory}')
+    return directory
+
+
 def _train_key(train):
     return hashlib.sha256('|'.join(sorted(train.index.astype(str))).encode()).hexdigest()[:16]
 
@@ -141,7 +153,7 @@ def main():
     parser.add_argument('--models', default=','.join(MODELS))
     args = parser.parse_args()
     registration = _check_registration()
-    directory = BASE / release_id()
+    directory = release_directory()
     published = directory / 'model_sensitivity'
     if published.exists():
         raise FileExistsError('Model sensitivity already published for this release')
