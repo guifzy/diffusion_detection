@@ -46,6 +46,9 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, dict(status='ok', model_id=MODEL.card['model_id'], demo_items=len(DEMO)))
         elif self.path == '/model':
             self._send(200, MODEL.card)
+        elif self.path == '/api/evidence':
+            evidence = Path(__file__).with_name('evidence.json')
+            self._send(200, json.loads(evidence.read_text()) if evidence.exists() else dict(rows=[]))
         elif self.path == '/api/demo':
             self._send(200, [dict(id=key[:12], **value) for key, value in DEMO.items()])
         else:

@@ -3,92 +3,539 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Detector DF26 · demonstração</title>
+<title>Análise de vídeo · detector de IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#faf8fc;--card:#fff;--ink:#241833;--mut:#6d6280;--line:#e4dcee;--p:#3b1556;--m:#b01e8c;--ok:#1f7a5a;--bad:#b3261e;--warn:#9a6700}
-@media (prefers-color-scheme:dark){:root{--bg:#171020;--card:#211830;--ink:#f1ecf7;--mut:#a99bbd;--line:#352a47;--p:#d9b8f0;--m:#ee6fc6;--ok:#4fd1a1;--bad:#ff8a80;--warn:#e3b341}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Arial,sans-serif}
-main{max-width:920px;margin:0 auto;padding:24px 16px 64px}
-h1{font-size:1.5rem;margin:0 0 4px;color:var(--p)}.sub{color:var(--mut);margin:0 0 20px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
-#drop{border:2px dashed var(--line);border-radius:12px;padding:28px;text-align:center;cursor:pointer;color:var(--mut)}
-#drop.over{border-color:var(--m)}button{background:var(--p);color:var(--card);border:0;border-radius:8px;padding:10px 16px;font:inherit;cursor:pointer}
-button:disabled{opacity:.5;cursor:default}video{width:100%;max-height:300px;border-radius:8px;background:#000;margin-top:12px}
-.verdict{font-size:2rem;font-weight:700;margin:4px 0}.Fake{color:var(--bad)}.Real{color:var(--ok)}.abstain{color:var(--warn)}
-.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--m)}
-.row{display:grid;grid-template-columns:130px 1fr 56px;gap:10px;align-items:center;margin:8px 0;font-size:.95rem}
-.warn{border-left:4px solid var(--warn);padding:6px 12px;margin:8px 0;color:var(--ink);background:color-mix(in srgb,var(--warn) 10%,transparent)}
-.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{border:1px solid var(--line);border-radius:20px;padding:6px 12px;cursor:pointer;background:var(--card);color:var(--ink);font-size:.9rem}
-small,.mut{color:var(--mut)}#status{margin-top:10px;color:var(--mut)}
+:root{--bg:#FAFAFA;--card:#fff;--ink:#0A0A0A;--mut:#525252;--mut2:#737373;--line:#EAEAEA;--track:#EDEDED;--ia:#F59E0B;--real:#16A34A;--none:#737373;--warn-bg:#FFFBEB;--warn-bd:#FDE68A;--warn-ink:#92400E}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--ink)}a:hover{color:var(--mut)}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.tab{font-variant-numeric:tabular-nums}
+.top{border-bottom:1px solid var(--line)}
+.top>div{max-width:1120px;margin:0 auto;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.top nav{display:flex;gap:20px;font-size:13px}
+.top nav a{text-decoration:none;color:var(--mut);min-height:24px}
+.top nav a[aria-current=page]{color:var(--ink);font-weight:500}
+.wrap{max-width:1120px;margin:0 auto;padding:48px 24px 64px}
+.wrap.report{max-width:1200px;padding-top:32px}
+h1{margin:0 0 8px;font-weight:500;font-size:clamp(34px,6vw,56px);line-height:1.05;letter-spacing:-.045em}
+h2{margin:0 0 4px;font-weight:500;font-size:20px;letter-spacing:-.03em}
+.lead{margin:0 0 32px;color:var(--mut);max-width:640px;line-height:1.55}
+.sub{margin:0 0 16px;color:var(--mut2);font-size:13px}
+.cols{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.04);padding:20px}
+.card.s{border-radius:14px}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid #E0E0E0;background:transparent;color:var(--ink)}
+.btn.dark{background:var(--ink);color:#FAFAFA;border:0;font-weight:600}
+.btn.big{height:48px;font-size:15px;width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+a.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+a.btn.dark:hover{color:#FAFAFA;opacity:.9}
+#drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:360px;border:1.5px dashed #D4D4D4;border-radius:12px;cursor:pointer;text-align:center;padding:24px}
+#drop.over{border-color:var(--ink);background:#F5F5F5}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;background:#fff;border:1px solid #E5E5E5;box-shadow:0 2px 8px rgba(0,0,0,.06);border-radius:10px;padding:6px 12px}
+.dot{width:8px;height:8px;border-radius:99px;flex:none}
+.bar{height:6px;background:var(--track);border-radius:99px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;background:var(--ink);border-radius:99px}
+.ex{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ex button{border:1px solid #E0E0E0;background:#fff;border-radius:99px;padding:6px 12px;font-size:12px;color:var(--ink)}
+.ex button:hover{background:#F5F5F5}
+.note{margin:0;font-size:12px;color:var(--mut2);line-height:1.5}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+.indet{width:40%;height:100%;background:var(--ink);border-radius:99px;animation:slide 1.4s ease-in-out infinite}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mini{background:#FAFAFA;border:1px solid var(--line);border-radius:10px;padding:12px}
+.mini small{display:block;font-size:12px;color:var(--mut2)}
+.mini b{display:block;font-size:18px;font-weight:500;margin-top:4px}
+/* relatório */
+.rep{display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start}
+.toc{flex:1 1 180px;max-width:220px;display:flex;flex-direction:column;gap:2px;font-size:13px;position:sticky;top:16px}
+.toc span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut2);padding:0 10px 8px}
+.toc a{text-decoration:none;color:var(--mut);padding:8px 10px;border-radius:6px}
+.toc a.on{background:#F0F0F0;color:var(--ink)}
+.body{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:48px}
+section{scroll-margin-top:16px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpis .wide{grid-column:span 2}
+.kpis .lab{font-size:12px;color:var(--mut2)}
+.kpis .num{font-size:32px;font-weight:500;letter-spacing:-.03em;margin-top:8px}
+.kpis .sm{font-size:12px;color:var(--mut2);margin-top:4px}
+.scale{position:relative;height:8px;background:var(--track);border-radius:99px;margin-top:16px}
+.scale .zone{position:absolute;left:40%;width:20%;top:0;height:100%;background:#D4D4D4}
+.scale .fill{position:absolute;left:0;top:0;height:100%;background:var(--ink);border-radius:99px}
+.scale .cut{position:absolute;left:50%;top:-4px;width:2px;height:16px;background:var(--mut2)}
+.legend{display:flex;justify-content:space-between;font-size:11px;color:var(--mut2);margin-top:6px}
+.prose{color:var(--mut);line-height:1.65;max-width:720px;margin:20px 0 0}
+.prose b{color:var(--ink);font-weight:600}
+.frames{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.frames figure{margin:0}
+.frames img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#EFEFEF;display:block}
+.frames figcaption{font-size:11px;color:var(--mut2);margin-top:6px}
+.div{display:grid;grid-template-columns:minmax(150px,230px) minmax(0,1fr) 84px;gap:16px;align-items:center}
+.div .t{font-size:13px}.div .t small{display:block;font-size:11px;color:var(--mut2);line-height:1.35}
+.track{position:relative;height:10px;background:#F2F2F2;border-radius:3px}
+.track .mid{position:absolute;left:50%;top:-3px;width:1px;height:16px;background:#C4C4C4}
+.track .v{position:absolute;top:0;height:100%;border-radius:3px}
+.lbl{font-size:12px;text-align:right;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:600px}
+th{padding:12px 16px;font-weight:500;color:var(--mut2);text-align:left;background:#fff}
+td{padding:12px 16px;border-top:1px solid var(--line);vertical-align:top}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:500}
+.ok{background:#DCFCE7;color:#166534}.att{background:#FEF3C7;color:#92400E}.bad{background:#FEE2E2;color:#991B1B}
+.warnbox{background:var(--warn-bg);border:1px solid var(--warn-bd);border-radius:12px;padding:12px 16px;color:var(--warn-ink);font-size:13px;line-height:1.55}
+.warnbox ul{margin:6px 0 0;padding-left:18px}
+dl{margin:0;display:grid;grid-template-columns:minmax(120px,200px) 1fr;gap:10px 16px;font-size:13px}
+dt{font-weight:500}dd{margin:0;color:var(--mut);line-height:1.55}
+ul.l{margin:0;padding-left:18px;color:var(--mut);line-height:1.7;font-size:14px}
+details summary{cursor:pointer;font-weight:500}
+pre{background:#F5F5F5;border-radius:10px;padding:12px;font-size:12px;overflow:auto;max-height:320px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;counter-reset:s}
+.steps .card{counter-increment:s}
+.steps .card:before{content:counter(s);display:inline-flex;width:24px;height:24px;border-radius:99px;background:var(--ink);color:#fff;align-items:center;justify-content:center;font-size:12px;font-weight:600;margin-bottom:8px}
+@media (max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.frames{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:1fr}.div{grid-template-columns:1fr 70px}.div .track{grid-column:1/-1;order:3}.toc{position:static;max-width:none}dl{grid-template-columns:1fr}}
+@media print{.top,.toc,.noprint,button{display:none!important}body{background:#fff}.wrap{padding:0}.card,.tw{box-shadow:none}section{break-inside:avoid}}
 </style>
 </head>
 <body>
-<main>
-<h1>Detecção de vídeo gerado por IA</h1>
-<p class="sub">Ensemble de sinais forenses explícitos (Ridge + Random Forest + boosting). Demonstração: não é um detector operacional.</p>
+<header class="top"><div>
+  <nav aria-label="Principal">
+    <a href="#/" id="n-analisar">Analisar</a>
+    <a href="#/historico" id="n-historico">Histórico</a>
+    <a href="#/metodologia" id="n-metodologia">Metodologia</a>
+  </nav>
+  <span class="note" id="modelid"></span>
+</div></header>
+<div id="app"></div>
+<noscript><p style="padding:24px">Esta página precisa de JavaScript.</p></noscript>
 
-<div class="card">
-  <div id="drop">Arraste um vídeo aqui ou clique para escolher (MP4, até 200 MB)</div>
-  <input id="file" type="file" accept="video/*" hidden>
-  <video id="preview" controls hidden></video>
-  <p><label><input type="checkbox" id="norm"> Padronizar para 24 fps e 5 s antes de analisar <small>(experimental: o treino não passou por isso)</small></label></p>
-  <p><button id="go" disabled>Analisar</button> <span id="status"></span></p>
-</div>
-
-<div class="card" id="gallery-card" hidden>
-  <strong>Exemplos pré-computados</strong> <small>(sem reprocessar; resultado real do modelo sobre vídeos do DF26)</small>
-  <div class="chips" id="gallery" style="margin-top:10px"></div>
-</div>
-
-<div class="card" id="result" hidden>
-  <div class="mut" id="source"></div>
-  <div class="verdict" id="verdict"></div>
-  <div class="row"><span>Ensemble</span><div class="bar"><i id="b-ens"></i></div><b id="p-ens"></b></div>
-  <div id="members"></div>
-  <div id="enc" class="mut"></div>
-  <div id="warnings"></div>
-</div>
-</main>
 <script>
-const $=id=>document.getElementById(id);let file=null;
-const pct=v=>v==null?'–':(100*v).toFixed(1)+'%';
-const names={ridge:'Ridge',random_forest:'Random Forest',hist_boosting:'Boosting'};
-function show(r,source){
-  $('result').hidden=false;
-  $('source').textContent=source;
-  const label=r.label==='Fake'?'Provável vídeo sintético':r.label==='Real'?'Provável vídeo real':'Sem decisão';
-  $('verdict').className='verdict '+r.label;$('verdict').textContent=label;
-  $('b-ens').style.width=pct(r.ensemble_probability_fake);$('p-ens').textContent=pct(r.ensemble_probability_fake);
-  $('members').innerHTML=Object.entries(r.members).map(([k,v])=>`<div class="row"><span>${names[k]||k}</span><div class="bar"><i style="width:${pct(v)}"></i></div><span>${pct(v)}</span></div>`).join('');
-  const e=r.encoding;
-  $('enc').textContent=(e?`Arquivo original: ${e.fps} fps · ${e.duration_s} s · ${e.bits_per_pixel} bits/pixel`:'')+(r.normalized?` · analisado após padronizar para ${r.normalized.fps} fps e ${r.normalized.seconds} s`:'');
-  let w=(r.warnings||[]).map(t=>`<div class="warn">${t}</div>`);
-  if(e&&e.matches_open_generator_encoding)w.unshift('<div class="warn"><b>Atenção:</b> este arquivo tem a codificação típica dos geradores abertos do treino (duração e taxa de bits). O modelo pode estar usando o formato do arquivo, não o conteúdo.</div>');
-  $('warnings').innerHTML=w.join('');
-}
-function pick(f){file=f;$('preview').src=URL.createObjectURL(f);$('preview').hidden=false;$('go').disabled=false;$('status').textContent=f.name}
-$('drop').onclick=()=>$('file').click();
-$('file').onchange=e=>e.target.files[0]&&pick(e.target.files[0]);
-['dragover','dragenter'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.add('over')}));
-['dragleave','drop'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.remove('over')}));
-$('drop').addEventListener('drop',e=>e.dataTransfer.files[0]&&pick(e.dataTransfer.files[0]));
-$('go').onclick=async()=>{
-  $('go').disabled=true;const t0=Date.now();
-  const tick=setInterval(()=>$('status').textContent=`Extraindo sinais… ${Math.round((Date.now()-t0)/1000)} s (cerca de 1 min por vídeo)`,500);
-  try{
-    const res=await fetch('/predict'+($('norm').checked?'?normalize=1':''),{method:'POST',headers:{'Content-Type':'video/mp4'},body:file});
-    const r=await res.json();
-    if(!res.ok){$('status').textContent=`Vídeo recusado: ${r.detail||r.error}`;return}
-    show(r,r.cached?'Resultado em cache (mesmo arquivo já analisado)':`Processado em ${r.elapsed_s} s`);$('status').textContent='';
-  }catch(err){$('status').textContent='Erro: '+err}
-  finally{clearInterval(tick);$('go').disabled=false}
+'use strict';
+/* ---------- utilidades ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = (n, d = 1) => (n == null || !isFinite(n)) ? '–' : Number(n).toFixed(d).replace('.', ',');
+const pct = n => Math.round(100 * n);
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* cota ou modo privado */ } },
+  sget(k, d) { try { const v = sessionStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  sset(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignorar */ } }
 };
-fetch('/api/demo').then(r=>r.json()).then(items=>{
-  if(!items.length)return;$('gallery-card').hidden=false;
-  $('gallery').innerHTML=items.map((it,i)=>`<button class="chip" data-i="${i}">${it.demo.description}</button>`).join('');
-  document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const it=items[b.dataset.i];
-    show(it,`Exemplo pré-computado · verdade: ${it.demo.true_label==='Real'?'real':'sintético'} (${it.demo.family}) · ${it.demo.in_training?'visto no treino':'NÃO visto no treino'}`)})
+
+/* ---------- textos em linguagem simples ---------- */
+const FAMILIES = {
+  lbp: ['Textura fina', 'Micropadrões da superfície da pele, do tecido e do fundo. Imagens geradas podem ter texturas mais lisas ou repetitivas.'],
+  sobel: ['Bordas e contornos', 'Como são os limites entre objetos e partes do corpo. A IA pode suavizar ou deformar bordas.'],
+  lap: ['Nitidez e desfoque', 'Quão nítidos ou borrados estão os detalhes finos.'],
+  fft: ['Padrões repetitivos', 'Procura repetições regulares na imagem, que podem surgir quando uma IA aumenta a resolução.'],
+  residual: ['Ruído natural de câmera', 'O leve granulado que câmeras reais deixam. Vídeos gerados podem ter menos ou um tipo diferente.'],
+  photo: ['Cor, brilho e luz', 'Distribuição de cores e iluminação do rosto, do corpo e do fundo.'],
+  shadow: ['Sombras', 'Se as sombras e as transições de luz são coerentes.'],
+  sift: ['Pontos de detalhe', 'Cantos e marcas que deveriam se manter de um quadro para o outro.'],
+  patch: ['Pequenos blocos da imagem', 'Compara recortes minúsculos da imagem entre si.']
+};
+const REGIONS = { rosto_completo: 'Rosto', boca: 'Boca', olhos: 'Olhos', corpo: 'Corpo', fundo: 'Fundo' };
+const MODELS = {
+  ridge: ['Ridge', 'Modelo simples: soma o efeito de cada sinal medido.'],
+  random_forest: ['Random Forest', 'Muitas árvores de decisão que votam juntas.'],
+  hist_boosting: ['Boosting', 'Árvores em sequência, cada uma corrigindo os erros da anterior.']
+};
+
+/* ---------- estado ---------- */
+const S = {
+  file: null, url: null, meta: null, thumbs: store.sget('thumbs', null),
+  phase: 'vazio', result: store.sget('result', null), error: null, t0: 0, timer: null,
+  normalize: false, demo: [], evidence: null, dragging: false
+};
+if (S.result) S.phase = 'resultado';
+
+function verdictOf(r) {
+  const vals = Object.values(r.members || {}).filter(v => v != null && isFinite(v));
+  const spread = vals.length ? Math.max(...vals) - Math.min(...vals) : 0;
+  const p = r.ensemble_probability_fake;
+  if (r.label === 'abstain' || p == null || !isFinite(p)) return 'inconclusivo';
+  if (spread > 0.5) return 'inconclusivo';
+  if (p >= 0.6) return 'ia';
+  if (p <= 0.4) return 'real';
+  return 'inconclusivo';
+}
+const VERDICT = {
+  ia: ['Provavelmente gerado por IA', 'var(--ia)'],
+  real: ['Provavelmente um vídeo real', 'var(--real)'],
+  inconclusivo: ['Sem conclusão', 'var(--none)']
+};
+function agreement(r) {
+  const vals = Object.values(r.members || {}).filter(v => v != null && isFinite(v));
+  const up = vals.filter(v => v >= 0.5).length;
+  return { up, total: vals.length, down: vals.length - up };
+}
+function leadSentence(r) {
+  const v = verdictOf(r), a = agreement(r);
+  if (v === 'inconclusivo') {
+    return (a.total && a.up > 0 && a.down > 0) ? `Os modelos divergem: ${a.up} de ${a.total} apontam IA. Não dá para concluir.` : 'A pontuação ficou na zona de dúvida. Não dá para concluir.';
+  }
+  if (v === 'ia') return a.up === a.total ? `Os ${a.total} modelos apontam IA.` : `${a.up} de ${a.total} modelos apontam IA.`;
+  return a.down === a.total ? `Os ${a.total} modelos apontam um vídeo real.` : `${a.down} de ${a.total} modelos apontam um vídeo real.`;
+}
+
+/* ---------- componentes ---------- */
+function gauge(p) {
+  const v = clamp(p ?? 0, 0, 1), len = Math.PI * 72;
+  return `<svg width="168" height="96" viewBox="0 0 168 96" role="img" aria-label="Pontuação de IA: ${pct(v)} de 100">
+    <path d="M12 88 A72 72 0 0 1 156 88" fill="none" stroke="#EDEDED" stroke-width="12" stroke-linecap="round"/>
+    <path d="M12 88 A72 72 0 0 1 156 88" fill="none" stroke="#0A0A0A" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(len * v).toFixed(1)} 400"/>
+    <text x="84" y="80" text-anchor="middle" fill="#0A0A0A" font-family="Inter,system-ui" font-size="30" font-weight="500">${pct(v)}</text></svg>`;
+}
+function chip(v) { const [t, c] = VERDICT[v]; return `<span class="chip"><span class="dot" style="background:${c}"></span>${t}</span>`; }
+
+function resultCard(r) {
+  const v = verdictOf(r), rel = r.report?.reliability;
+  const models = Object.entries(r.members || {}).map(([k, val]) =>
+    `<div class="mini"><small>${esc(MODELS[k]?.[0] || k)}</small><b class="tab">${val == null ? '–' : pct(val)}</b></div>`).join('');
+  const warn = rel && rel.level === 'baixa' && rel.reasons.length
+    ? `<div class="warnbox" style="margin-top:16px"><b>Confiabilidade baixa neste vídeo.</b> ${esc(rel.reasons[0].text)}</div>` : '';
+  return `<div class="card" style="padding:24px">
+    <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+      ${gauge(r.ensemble_probability_fake)}
+      <div style="flex:1 1 190px">
+        ${chip(v)}
+        <p style="margin:10px 0 0;color:var(--mut);line-height:1.5;font-size:13px">${esc(leadSentence(r))} <span class="note">Pontuação de 0 (parece real) a 100 (parece IA).</span></p>
+      </div>
+    </div>
+    <div class="grid3" style="margin-top:20px">${models}</div>
+    ${warn}
+    <div style="display:flex;gap:8px;margin-top:20px;flex-wrap:wrap">
+      <a class="btn dark" href="#/relatorio" style="flex:1 1 200px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>Exibir relatório</a>
+      <button class="btn" data-act="json">Baixar JSON</button>
+    </div></div>`;
+}
+
+/* ---------- tela: analisar ---------- */
+function viewMain() {
+  const f = S.file, m = S.meta;
+  let left;
+  if (!f && S.phase === 'resultado' && S.result?.demo) {
+    left = `<div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start;min-height:240px;justify-content:center">
+      <span class="chip">Exemplo pré-calculado</span>
+      <div style="font-weight:500;font-size:16px">${esc(S.result.demo.description)}</div>
+      <p class="note">Resultado real do modelo sobre um vídeo do conjunto de dados. O vídeo em si não está disponível aqui. Para analisar um arquivo seu, use "Trocar".</p>
+      <button class="btn" data-act="clear">Enviar meu vídeo</button></div>`;
+  } else if (!f) {
+    left = `<label id="drop" for="file" class="${S.dragging ? 'over' : ''}">
+      <input id="file" type="file" accept="video/*" hidden>
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" stroke-width="1.6" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+      <span style="font-weight:500">Arraste um vídeo ou clique para escolher</span>
+      <span class="note">MP4 · até 200 MB</span></label>`;
+  } else {
+    left = `<div style="display:flex;justify-content:center;background:#FAFAFA;border-radius:12px;padding:16px"><video id="pv" src="${S.url}" controls playsinline style="max-width:100%;max-height:360px;border-radius:10px;background:#000"></video></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px">
+        <div style="min-width:0"><div style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(f.name)}</div>
+        <div class="note tab" id="fmeta" style="margin-top:4px">${fileMeta(f, m)}</div></div>
+        <button class="btn" style="height:36px;padding:0 14px" data-act="clear">Trocar</button></div>`;
+  }
+  const loading = S.phase === 'carregando' ? `<div class="card" role="status">
+      <div style="display:flex;justify-content:space-between;font-size:13px;gap:12px"><span>Analisando o vídeo…</span><span class="tab" style="color:var(--mut2)" id="elapsed">0 s</span></div>
+      <div class="bar" style="height:4px;margin-top:12px"><div class="indet"></div></div>
+      <p class="note" style="margin-top:12px">Leva cerca de 1 minuto. O sistema lê os 4 primeiros segundos, mede os sinais da imagem quadro a quadro e combina três modelos.</p></div>` : '';
+  const error = S.phase === 'erro' ? `<div role="alert" style="background:#FEF2F2;border:1px solid #FECACA;border-radius:16px;padding:16px 20px;display:flex;gap:12px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>
+      <div><div style="font-weight:500;color:#991B1B">${esc(S.error?.title || 'Algo deu errado')}</div>
+      <div style="font-size:13px;color:#7F1D1D;margin-top:4px;line-height:1.5">${esc(S.error?.text || '')}${S.error?.tech ? ` <span class="tab" style="font-size:12px">(${esc(S.error.tech)})</span>` : ''}</div></div></div>` : '';
+  const result = (S.phase === 'resultado' && S.result) ? resultCard(S.result) : '';
+  const busy = S.phase === 'carregando';
+  const examples = S.demo.length ? `<div style="margin-top:16px"><div class="note" style="margin-bottom:8px">Ou veja um exemplo já calculado (instantâneo):</div><div class="ex">${S.demo.map((d, i) =>
+    `<button data-act="example" data-i="${i}">${esc(d.demo.description)}</button>`).join('')}</div></div>` : '';
+  return `<main class="wrap">
+    <h1>Este vídeo foi gerado por IA?</h1>
+    <p class="lead">Envie um vídeo MP4. O sistema mede sinais da imagem (textura, bordas, ruído, cor e como isso muda entre quadros) e combina três modelos para estimar se ele parece gerado por IA.</p>
+    <div class="cols">
+      <section class="card" style="flex:1 1 340px;min-width:0" aria-label="Vídeo">${left}${examples}</section>
+      <section style="flex:1 1 420px;min-width:0;display:flex;flex-direction:column;gap:16px" aria-label="Análise">
+        <div class="card" style="display:flex;flex-direction:column;gap:16px">
+          <label style="display:flex;gap:12px;align-items:flex-start;cursor:pointer">
+            <input type="checkbox" id="norm" ${S.normalize ? 'checked' : ''} style="margin:3px 0 0;width:16px;height:16px;accent-color:#0A0A0A">
+            <span><span style="display:block;font-weight:500">Padronizar para 24 fps e 5 s</span>
+            <span class="note" style="display:block;margin-top:4px">Experimental: o modelo não foi treinado com esse pré-processamento e pode errar mais.</span></span></label>
+          <button class="btn dark big" data-act="analyze" ${(!f || busy) ? 'disabled' : ''}>${busy ? 'Analisando…' : (S.phase === 'resultado' && f ? 'Analisar novamente' : 'Analisar vídeo')}</button>
+        </div>
+        ${loading}${error}${result}
+        <p class="note">Resultado estimado por um protótipo de pesquisa. Não use como prova.</p>
+      </section>
+    </div></main>`;
+}
+function fileMeta(f, m) {
+  const parts = [];
+  if (m?.duration) parts.push(`${Math.floor(m.duration / 60)}:${String(Math.round(m.duration % 60)).padStart(2, '0')}`);
+  if (m?.w) parts.push(`${m.w}×${m.h}`);
+  parts.push(`${num(f.size / 1048576, 1)} MB`);
+  return parts.join(' · ');
+}
+
+/* ---------- tela: relatório ---------- */
+function section(id, title, sub, inner) {
+  return `<section id="${id}"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : '<div style="height:12px"></div>'}${inner}</section>`;
+}
+function divRows(items, labelFn, nameFn) {
+  return items.map(it => {
+    const s = clamp(it.strength, -1, 1), w = Math.abs(s) * 46;
+    const [n, d] = nameFn(it.key);
+    const label = Math.abs(s) < 0.12 ? 'pouco efeito' : (s > 0 ? 'aponta IA' : 'aponta real');
+    return `<div class="div"><span class="t">${esc(n)}${d ? `<small>${esc(d)}</small>` : ''}</span>
+      <div class="track" role="img" aria-label="${esc(n)}: ${label}"><div class="mid"></div>
+        <div class="v" style="left:${s >= 0 ? 50 : 50 - w}%;width:${w}%;background:${s >= 0 ? '#0A0A0A' : '#C4C4C4'}"></div></div>
+      <span class="lbl">${label}</span></div>`;
+  }).join('');
+}
+function viewReport() {
+  const r = S.result;
+  if (!r) return `<main class="wrap"><h1>Relatório</h1><p class="lead">Ainda não há uma análise para mostrar.</p><a class="btn dark" href="#/">Analisar um vídeo</a></main>`;
+  const rep = r.report || {}, b = rep.breakdown, rel = rep.reliability, enc = r.encoding || {};
+  const v = verdictOf(r), p = r.ensemble_probability_fake, a = agreement(r);
+  const name = r.name || r.demo?.description || 'vídeo';
+  const id = (r.sha256 || r.id || '').slice(0, 8).toUpperCase() || '—';
+  const top = (arr, sign) => (arr || []).filter(x => sign * x.strength > 0.25).slice(0, 2).map(x => (FAMILIES[x.key]?.[0] || x.key).toLowerCase());
+  const pushUp = top(b?.by_family, 1), pushDown = top(b?.by_family, -1);
+  const words = [
+    `O sistema deu <b>${pct(p)} de 100</b>. ${esc(leadSentence(r))}`,
+    b && pushUp.length ? `Os sinais que mais pesaram para <b>IA</b> foram ${esc(pushUp.join(' e '))}.` : '',
+    b && pushDown.length ? `Pesaram para <b>real</b>: ${esc(pushDown.join(' e '))}.` : '',
+    rel?.level === 'baixa' ? `<b>Atenção:</b> a confiabilidade deste resultado é baixa. ${esc(rel.reasons.map(x => x.text)[0] || '')}` : ''
+  ].filter(Boolean).join(' ');
+  const modelCards = Object.entries(r.members || {}).map(([k, val]) => `<div class="card s" style="padding:16px">
+      <div style="display:flex;justify-content:space-between;font-size:13px"><span style="font-weight:500">${esc(MODELS[k]?.[0] || k)}</span><span class="tab">${val == null ? '–' : pct(val)} / 100</span></div>
+      <div class="bar" style="margin-top:10px"><i style="width:${val == null ? 0 : pct(val)}%"></i></div>
+      <p class="note" style="margin-top:10px">${esc(MODELS[k]?.[1] || '')}</p></div>`).join('');
+  const frames = S.thumbs?.length ? `<div class="frames">${S.thumbs.map(t => `<figure><img src="${t.src}" alt="Quadro em ${esc(t.t)}"><figcaption class="tab">${esc(t.t)}</figcaption></figure>`).join('')}</div>`
+    : `<p class="note">As imagens do trecho só aparecem para vídeos enviados nesta sessão. O sistema analisa os 4 primeiros segundos do vídeo.</p>`;
+  const bpp = enc.bits_per_pixel;
+  const fpsOk = [16, 24].some(f => Math.abs((enc.fps ?? 0) - f) < .6);
+  const rows = [
+    ['Quadros por segundo', `${num(enc.fps, 0)} fps`, 'Vídeos de IA do treino: 16 ou 24. Reais: 24, 25 ou 30.',
+      r.normalized ? '<span class="pill ok">padronizado para 24</span>' : (fpsOk ? '<span class="pill ok">dentro do treino</span>' : '<span class="pill att">fora do treino</span>')],
+    ['Duração', `${num(enc.duration_s, 1)} s`, 'Clipes do treino: cerca de 5 s. Só os 4 primeiros segundos são analisados.',
+      (enc.duration_s >= 3.5 && enc.duration_s <= 7) ? '<span class="pill ok">dentro do treino</span>' : '<span class="pill att">fora do treino</span>'],
+    ['Compressão (bits por pixel)', num(bpp, 3), 'Vídeos de IA do treino: cerca de 0,04 (bem comprimidos). Reais: cerca de 0,14.',
+      bpp == null ? '–' : (bpp < 0.07 ? '<span class="pill att">como os de IA do treino</span>' : '<span class="pill ok">como os reais do treino</span>')]
+  ].map(x => `<tr><td>${x[0]}</td><td class="tab">${x[1]}</td><td style="color:var(--mut2)">${x[2]}</td><td>${x[3]}</td></tr>`).join('');
+  const reasons = rel?.reasons?.length ? `<div class="warnbox" style="margin-top:16px"><b>Por que a confiabilidade é ${esc(rel.level)}:</b><ul>${rel.reasons.map(x => `<li>${esc(x.text)}</li>`).join('')}</ul></div>`
+    : `<p class="note" style="margin-top:16px">Nenhum alerta específico para este arquivo. Mesmo assim, é um protótipo: a confiabilidade nunca é alta.</p>`;
+  const ev = (S.evidence?.rows || []).map(e => `<tr><td style="font-weight:500">${esc(e.generator)}<div class="note">${e.kind === 'aberto' ? 'gerador aberto' : 'gerador comercial'} · ${e.fps} fps</div></td>
+      <td><div class="tab" style="font-weight:500">${e.pairs_of_100} de 100</div><div class="bar" style="margin-top:6px;width:140px"><i style="width:${e.pairs_of_100}%"></i></div></td>
+      <td class="tab">${e.detected_pct}%</td><td class="tab">${e.real_released_pct}%</td></tr>`).join('');
+  const bd = b ? `${divRows(b.by_family, 0, k => FAMILIES[k] || [k, ''])}` : '';
+  const regionRows = b ? divRows(b.by_region, 0, k => [REGIONS[k] || k, '']) : '';
+  const kindRows = b ? divRows(b.by_kind, 0, k => k === 'quadro' ? ['Em cada quadro', 'Como a imagem é, parada.'] : ['Ao longo do tempo', 'Como os sinais variam de um quadro para o seguinte.']) : '';
+  const cov = b ? Object.entries(b.coverage).map(([k, val]) => `<div><div style="display:flex;justify-content:space-between;font-size:12px"><span>${esc(REGIONS[k] || k)}</span><span class="tab">${pct(val)}%</span></div><div class="bar" style="margin-top:4px"><i style="width:${pct(val)}%"></i></div></div>`).join('') : '';
+  const toc = [['resumo', 'Resumo'], ['leitura', 'Como ler'], ['trecho', 'Trecho analisado'], ['modelos', 'Os três modelos'], ['sinais', 'O que o sistema olhou'], ['arquivo', 'Sobre o arquivo'], ['testes', 'Quando acerta e erra'], ['limites', 'Limites e cuidados'], ['glossario', 'Glossário'], ['tecnico', 'Detalhes técnicos']];
+  return `<main class="wrap report">
+    <div class="noprint" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:24px">
+      <a href="#/" style="text-decoration:none;color:var(--mut);display:flex;align-items:center;gap:8px;min-height:44px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Voltar à análise</a>
+      <div style="display:flex;gap:8px"><button class="btn" style="height:40px" data-act="json">Baixar JSON</button><button class="btn dark" style="height:40px" data-act="print">Exportar PDF</button></div></div>
+    <div class="rep">
+    <nav class="toc" aria-label="Seções do relatório"><span>Conteúdo</span>${toc.map(([i, t], k) => `<a href="#${i}" data-toc="${i}" class="${k ? '' : 'on'}">${t}</a>`).join('')}</nav>
+    <div class="body">
+      <section id="resumo">
+        <div class="note tab">RELATÓRIO #${esc(id)} · ${esc(rep.analyzed_at || '')} · modelo ${esc(rep.model_id || '')}</div>
+        <h1 style="font-size:clamp(28px,4vw,40px);letter-spacing:-.04em;margin:8px 0 24px;overflow-wrap:anywhere">${esc(name)}</h1>
+        <div class="kpis">
+          <div class="card s wide"><div class="lab">Pontuação de IA (de 0 a 100)</div>
+            <div style="display:flex;align-items:baseline;gap:12px;margin-top:8px;flex-wrap:wrap"><span style="font-size:56px;font-weight:500;letter-spacing:-.04em">${pct(p)}</span>${chip(v)}</div>
+            <div class="scale"><div class="zone"></div><div class="fill" style="width:${pct(p)}%"></div><div class="cut"></div></div>
+            <div class="legend"><span>parece real</span><span>zona de dúvida (40 a 60)</span><span>parece IA</span></div></div>
+          <div class="card s"><div class="lab">Modelos que apontam IA</div><div class="num tab">${a.up} de ${a.total}</div><div class="sm">${a.up === a.total || a.up === 0 ? 'os modelos concordam' : 'os modelos divergem'}</div></div>
+          <div class="card s"><div class="lab">Confiabilidade</div><div class="num" style="text-transform:capitalize">${esc(rel?.level || '–')}</div><div class="sm">${rel?.reasons?.length ? `${rel.reasons.length} alerta${rel.reasons.length > 1 ? 's' : ''} abaixo` : 'sem alertas'}</div></div>
+        </div>
+        <p class="prose">${words}</p>${reasons}
+      </section>
+      ${section('leitura', 'Como ler este resultado', '', `<ul class="l">
+        <li><b>A pontuação não é uma probabilidade.</b> Ela mostra o quanto o vídeo se parece com os vídeos de IA que o sistema conheceu no treino: 0 é bem parecido com os reais, 100 é bem parecido com os de IA.</li>
+        <li><b>Entre 40 e 60 é zona de dúvida.</b> O sistema não afirma nada nessa faixa.</li>
+        <li><b>A confiabilidade diz se este vídeo é parecido com o que o sistema aprendeu.</b> Se o vídeo tem outro formato, o resultado pode estar errado mesmo com uma pontuação extrema.</li>
+        <li><b>É um protótipo de pesquisa.</b> Serve para explorar, não como prova de que um vídeo é falso ou verdadeiro.</li></ul>`)}
+      ${section('trecho', 'Trecho analisado', 'O sistema usa só os 4 primeiros segundos: 20 quadros, 5 por segundo.', frames)}
+      ${section('modelos', 'Os três modelos', 'Três modelos olham os mesmos sinais de formas diferentes. Quando concordam, o resultado é mais firme; quando divergem, é um aviso.', `<div class="grid3">${modelCards}</div>
+        <p class="prose">A pontuação final é a <b>média</b> dos três. ${a.up > 0 && a.up < a.total ? 'Aqui eles divergem, então a média esconde uma discordância: trate o resultado com cautela.' : ''}</p>`)}
+      ${section('sinais', 'O que o sistema olhou', 'Sinais medidos na imagem. Barras à direita empurram a pontuação para "IA"; à esquerda, para "real", em comparação com um vídeo neutro (a média entre reais e vídeos de IA do treino).',
+        b ? `<div class="card s" style="display:flex;flex-direction:column;gap:16px"><h3 style="margin:0;font-size:14px;font-weight:600">Por tipo de sinal</h3>${bd}</div>
+        <div class="two" style="margin-top:12px"><div class="card s" style="display:flex;flex-direction:column;gap:16px"><h3 style="margin:0;font-size:14px;font-weight:600">Por parte da imagem</h3>${regionRows}</div>
+        <div class="card s" style="display:flex;flex-direction:column;gap:16px"><h3 style="margin:0;font-size:14px;font-weight:600">Parado × ao longo do tempo</h3>${kindRows}</div></div>
+        <div class="card s" style="margin-top:12px"><h3 style="margin:0 0 4px;font-size:14px;font-weight:600">Qualidade da medição</h3><p class="note" style="margin-bottom:12px">Quanto de cada parte da imagem o sistema conseguiu encontrar e medir nos quadros.</p><div class="two">${cov}</div></div>
+        <p class="note" style="margin-top:12px">Esta decomposição usa o modelo Ridge, o único dos três que permite separar o efeito de cada sinal. Ela ajuda a entender, mas não explica sozinha a pontuação final.</p>`
+        : '<p class="note">Este resultado não traz a decomposição por sinal.</p>')}
+      ${section('arquivo', 'Sobre o arquivo', 'O formato do arquivo também pode influenciar o sistema, por isso ele é mostrado aqui.',
+        `<div class="tw"><table><thead><tr><th>Item</th><th>Seu vídeo</th><th>O que o sistema viu no treino</th><th>Leitura</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="prose">Em testes, o formato do arquivo (duração, quadros por segundo e compressão) sozinho já separava os vídeos de IA dos reais do treino. Isso quer dizer que o sistema pode "trapacear" olhando o formato, e não o conteúdo. ${r.normalized ? 'Neste caso, o vídeo foi padronizado para 24 fps e 5 s antes da análise (opção experimental).' : ''}</p>`)}
+      ${section('testes', 'Quando o sistema acerta e quando erra', 'Testamos o sistema com sete geradores de vídeo, um de cada vez, sem que ele o tivesse visto no treino.',
+        `<div class="tw"><table><thead><tr><th>Gerador</th><th>Acertos em 100 comparações *</th><th>Vídeos de IA detectados **</th><th>Vídeos reais liberados **</th></tr></thead><tbody>${ev || '<tr><td colspan="4">Resultados indisponíveis.</td></tr>'}</tbody></table></div>
+        <p class="note" style="margin-top:8px">* Escolhendo um vídeo de IA e um real ao acaso, quantas vezes o de IA recebeu a pontuação maior. 50 seria o mesmo que sortear.<br>** Usando o corte de 50 pontos.</p>
+        <p class="prose">Ele vai bem com geradores parecidos com os do treino (24 fps) e falha em formatos diferentes: com <b>Wan 2.2 (16 fps)</b> e <b>Wan 2.6 (30 fps)</b> quase nenhum vídeo de IA é detectado. Vídeos de 30 fps tendem a ser classificados como reais.</p>`)}
+      ${section('limites', 'Limites e cuidados', '', `<div class="two"><div class="card s"><h3 style="margin:0 0 8px;font-size:14px">O que o sistema não faz</h3><ul class="l" style="font-size:13px"><li>Não prova que um vídeo é falso ou verdadeiro.</li><li>Não identifica qual gerador criou o vídeo.</li><li>Não funciona bem em geradores novos ou formatos diferentes.</li></ul></div>
+        <div class="card s"><h3 style="margin:0 0 8px;font-size:14px">Cuidados</h3><ul class="l" style="font-size:13px"><li>Foi treinado com vídeos de pessoas falando para a câmera.</li><li>Compressão de redes sociais altera os sinais.</li><li>Sem um corte de decisão validado: o 50 é apenas uma referência.</li></ul></div></div>`)}
+      ${section('glossario', 'Glossário', '', `<dl>
+        <dt>Gerador de vídeo</dt><dd>O programa de IA que cria o vídeo (por exemplo, Veo, Kling ou Wan).</dd>
+        <dt>Pontuação de IA</dt><dd>Número de 0 a 100 que indica o quanto o vídeo se parece com os vídeos de IA do treino.</dd>
+        <dt>Quadros por segundo (fps)</dt><dd>Quantas imagens por segundo formam o vídeo.</dd>
+        <dt>Compressão (bits por pixel)</dt><dd>Quanta informação o arquivo guarda por ponto da imagem. Quanto menor, mais comprimido.</dd>
+        <dt>Sinais</dt><dd>Medidas calculadas na imagem, como textura, bordas, ruído, cor e luz.</dd>
+        <dt>Ensemble</dt><dd>Combinação de vários modelos. Aqui, a média de três.</dd>
+        <dt>Padronização</dt><dd>Converter o vídeo para 24 fps e 5 s antes de analisar. É experimental.</dd></dl>`)}
+      <section id="tecnico"><details class="card s"><summary>Detalhes técnicos</summary>
+        <div style="margin-top:12px"><dl>
+          <dt>Modelo</dt><dd>${esc(rep.model_id || '')} (Ridge + Random Forest + boosting, braço combinado, 3.045 sinais)</dd>
+          <dt>Pontuações brutas</dt><dd class="tab">${Object.entries(r.members || {}).map(([k, val]) => `${esc(k)}: ${num(val, 3)}`).join(' · ')}</dd>
+          <dt>Pontuação do ensemble</dt><dd class="tab">${num(p, 3)}</dd>
+          <dt>Tempo de processamento</dt><dd class="tab">${num(r.elapsed_s, 1)} s</dd>
+          <dt>Arquivo (SHA-256)</dt><dd class="tab" style="overflow-wrap:anywhere">${esc(r.sha256 || 'indisponível')}</dd></dl>
+        <pre>${esc(JSON.stringify({ encoding: r.encoding, normalized: r.normalized, members: r.members, label: r.label }, null, 2))}</pre></div></details></section>
+    </div></div></main>`;
+}
+
+/* ---------- telas: histórico e metodologia ---------- */
+function viewHistory() {
+  const h = store.get('history', []);
+  const list = h.length ? h.map((it, i) => `<div class="card s" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div style="min-width:0"><div style="font-weight:500;overflow-wrap:anywhere">${esc(it.name)}</div><div class="note tab">${esc(it.at)}</div></div>
+      <div style="display:flex;gap:12px;align-items:center">${chip(verdictOf(it.result))}<span class="tab" style="font-weight:500">${pct(it.result.ensemble_probability_fake)}</span>
+      <button class="btn" style="height:36px" data-act="open" data-i="${i}">Abrir relatório</button></div></div>`).join('')
+    : '<p class="lead">Nenhuma análise ainda neste navegador.</p>';
+  return `<main class="wrap"><h1>Histórico</h1><p class="lead">Análises feitas neste navegador. Ficam salvas só aqui, no seu computador.</p>
+    <div style="display:flex;flex-direction:column;gap:8px">${list}</div>
+    ${h.length ? '<div style="margin-top:16px"><button class="btn" data-act="clearhist">Limpar histórico</button></div>' : ''}</main>`;
+}
+function viewMethod() {
+  return `<main class="wrap"><h1>Como funciona</h1><p class="lead">Um resumo, sem fórmulas, do que o sistema faz e do que já se sabe sobre ele.</p>
+    <div class="steps">
+      <div class="card s"><b>Pega o trecho</b><p class="note" style="margin-top:6px">Lê os 4 primeiros segundos do vídeo e separa 20 quadros.</p></div>
+      <div class="card s"><b>Encontra as partes</b><p class="note" style="margin-top:6px">Localiza rosto, boca, olhos, corpo e fundo em cada quadro.</p></div>
+      <div class="card s"><b>Mede sinais</b><p class="note" style="margin-top:6px">Calcula 3.045 medidas: textura, bordas, ruído, cor, luz e como mudam no tempo.</p></div>
+      <div class="card s"><b>Três modelos opinam</b><p class="note" style="margin-top:6px">Ridge, Random Forest e Boosting dão cada um a sua pontuação.</p></div>
+      <div class="card s"><b>Pontuação final</b><p class="note" style="margin-top:6px">A média dos três, de 0 (parece real) a 100 (parece IA).</p></div></div>
+    <h2 style="margin-top:40px">O que se sabe até agora</h2>
+    <ul class="l" style="margin-top:12px;max-width:760px">
+      <li>Com geradores parecidos com os do treino, o sistema separa bem vídeos de IA e reais (cerca de 97 acertos em 100 comparações).</li>
+      <li>Com formatos diferentes (16 e 30 fps), ele falha: quase nenhum vídeo de IA é detectado.</li>
+      <li>Descobrimos que só o formato do arquivo (duração, quadros por segundo, compressão) já separava os vídeos de IA dos reais do treino. Por isso o resultado pode refletir o formato, não o conteúdo.</li>
+      <li>O próximo passo do estudo é converter todos os vídeos para um formato único e refazer o treino.</li></ul>
+    <p class="lead" style="margin-top:24px"><a href="#/relatorio">Ver o relatório da última análise</a></p></main>`;
+}
+
+/* ---------- roteamento e render ---------- */
+function route() { return (location.hash.replace(/^#\/?/, '').split('/')[0]) || 'analisar'; }
+function render() {
+  const r = route();
+  ['analisar', 'historico', 'metodologia'].forEach(k => {
+    const el = $('#n-' + k); if (!el) return;
+    if ((r === k) || (k === 'analisar' && r === 'relatorio')) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
+  });
+  $('#app').innerHTML = r === 'relatorio' ? viewReport() : r === 'historico' ? viewHistory() : r === 'metodologia' ? viewMethod() : viewMain();
+  if (r === 'relatorio') setupToc();
+  if (r === 'analisar') bindVideo();
+}
+function bindVideo() {
+  const v = $('#pv');
+  if (v) v.addEventListener('loadedmetadata', () => { S.meta = { duration: v.duration, w: v.videoWidth, h: v.videoHeight }; const m = $('#fmeta'); if (m && S.file) m.textContent = fileMeta(S.file, S.meta); }, { once: true });
+}
+function setupToc() {
+  const links = [...document.querySelectorAll('[data-toc]')];
+  const secs = links.map(a => $('#' + a.dataset.toc)).filter(Boolean);
+  if (!('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.dataset.toc === e.target.id)); }), { rootMargin: '-20% 0px -70% 0px' });
+  secs.forEach(s => io.observe(s));
+}
+
+/* ---------- ações ---------- */
+function pickFile(f) {
+  if (!f) return;
+  if (!/^video\//.test(f.type) && !/\.(mp4|mov|m4v|webm)$/i.test(f.name)) { S.phase = 'erro'; S.error = { title: 'Arquivo não aceito', text: 'Envie um vídeo MP4.' }; return render(); }
+  if (f.size > 200 * 1048576) { S.phase = 'erro'; S.error = { title: 'Arquivo muito grande', text: 'O limite é 200 MB.' }; return render(); }
+  if (S.url) URL.revokeObjectURL(S.url);
+  S.file = f; S.url = URL.createObjectURL(f); S.meta = null; S.result = null; S.thumbs = null; S.error = null; S.phase = 'pronto';
+  store.sset('result', null); store.sset('thumbs', null);
+  render(); captureFrames(f);
+}
+function captureFrames(file) {
+  const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = URL.createObjectURL(file);
+  const times = [0, 0.8, 1.6, 2.4, 3.2, 3.9], out = [];
+  const c = document.createElement('canvas'); c.width = 224; c.height = 126;
+  const done = () => { URL.revokeObjectURL(v.src); if (S.file === file) { S.thumbs = out; store.sset('thumbs', out); if (route() === 'relatorio') render(); } };
+  const timeout = setTimeout(done, 15000);
+  v.addEventListener('loadeddata', async () => {
+    try {
+      for (const t of times) {
+        await new Promise(res => { v.onseeked = res; v.currentTime = Math.min(t, Math.max(0, (v.duration || t) - 0.05)); });
+        const ctx = c.getContext('2d'); ctx.drawImage(v, 0, 0, c.width, c.height);
+        out.push({ t: `${String(t).replace('.', ',')} s`, src: c.toDataURL('image/jpeg', 0.7) });
+      }
+    } catch (e) { /* quadros são opcionais */ }
+    clearTimeout(timeout); done();
+  }, { once: true });
+  v.addEventListener('error', () => { clearTimeout(timeout); done(); }, { once: true });
+}
+async function analyze() {
+  if (!S.file || S.phase === 'carregando') return;
+  S.phase = 'carregando'; S.error = null; S.result = null; S.t0 = Date.now(); render();
+  S.timer = setInterval(() => { const e = $('#elapsed'); if (e) e.textContent = Math.round((Date.now() - S.t0) / 1000) + ' s'; }, 500);
+  try {
+    const res = await fetch('/predict' + (S.normalize ? '?normalize=1' : ''), { method: 'POST', headers: { 'Content-Type': 'video/mp4' }, body: S.file });
+    const data = await res.json();
+    if (!res.ok) {
+      const tech = data.detail || data.error || '';
+      const temporal = /temporal|Temporal|duration|CFR|frame/i.test(tech);
+      S.phase = 'erro'; S.error = { title: 'Este vídeo não pôde ser analisado',
+        text: temporal ? 'O sistema só aceita vídeos com taxa de quadros constante e pelo menos 4 segundos. Tente outro arquivo ou a opção de padronizar.' : 'O sistema recusou este arquivo.', tech: String(tech).slice(0, 160) };
+    } else {
+      data.name = S.file.name; data.size = S.file.size;
+      S.result = data; S.phase = 'resultado'; store.sset('result', data); saveHistory(data);
+    }
+  } catch (e) {
+    S.phase = 'erro'; S.error = { title: 'Não foi possível falar com o servidor de análise', text: 'Verifique se o servidor está ativo e tente de novo.', tech: String(e.message || e) };
+  } finally { clearInterval(S.timer); render(); }
+}
+function saveHistory(r) {
+  const h = store.get('history', []);
+  h.unshift({ name: r.name || 'vídeo', at: new Date().toLocaleString('pt-BR'), result: r });
+  store.set('history', h.slice(0, 15));
+}
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const act = t.dataset.act;
+  if (act === 'analyze') analyze();
+  else if (act === 'clear') { if (S.url) URL.revokeObjectURL(S.url); Object.assign(S, { file: null, url: null, meta: null, result: null, thumbs: null, phase: 'vazio', error: null }); store.sset('result', null); store.sset('thumbs', null); render(); }
+  else if (act === 'json') { const r = S.result; if (r) download(`analise_${(r.name || 'video').replace(/\W+/g, '_')}.json`, JSON.stringify(r, null, 2), 'application/json'); }
+  else if (act === 'print') window.print();
+  else if (act === 'example') { const d = S.demo[+t.dataset.i]; if (d) { if (S.url) URL.revokeObjectURL(S.url); Object.assign(S, { file: null, url: null, meta: null, thumbs: null, result: Object.assign({ name: d.demo.description }, d), phase: 'resultado', error: null }); store.sset('result', S.result); store.sset('thumbs', null); render(); } }
+  else if (act === 'open') { const it = store.get('history', [])[+t.dataset.i]; if (it) { S.result = it.result; store.sset('result', it.result); S.thumbs = null; S.phase = 'resultado'; location.hash = '#/relatorio'; } }
+  else if (act === 'clearhist') { store.set('history', []); render(); }
 });
+document.addEventListener('change', e => {
+  if (e.target.id === 'file') pickFile(e.target.files[0]);
+  if (e.target.id === 'norm') S.normalize = e.target.checked;
+});
+['dragover', 'dragenter'].forEach(n => document.addEventListener(n, e => { if (e.target.closest && e.target.closest('#drop')) { e.preventDefault(); if (!S.dragging) { S.dragging = true; $('#drop')?.classList.add('over'); } } }));
+['dragleave', 'drop'].forEach(n => document.addEventListener(n, e => { if (e.target.closest && e.target.closest('#drop')) { e.preventDefault(); S.dragging = false; $('#drop')?.classList.remove('over'); if (n === 'drop') pickFile(e.dataTransfer.files[0]); } }));
+window.addEventListener('hashchange', render);
+
+/* ---------- início ---------- */
+Promise.all([
+  fetch('/api/demo').then(r => r.json()).catch(() => []),
+  fetch('/api/evidence').then(r => r.json()).catch(() => null),
+  fetch('/health').then(r => r.json()).catch(() => null)
+]).then(([demo, evidence, health]) => {
+  S.demo = demo || []; S.evidence = evidence;
+  if (health) $('#modelid').textContent = 'modelo ' + health.model_id;
+  render();
+});
+render();
 </script>
 </body>
 </html>

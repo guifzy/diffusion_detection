@@ -13,12 +13,122 @@
    "bits_per_pixel": 0.1817,
    "matches_open_generator_encoding": false
   },
+  "normalized": null,
   "warnings": [
    "Escore de demonstracao: sem limiar operacional validado (protocolo).",
    "Emenda 3: metadados do arquivo (duracao, FPS) separam falsos abertos de reais; o modelo pode herdar esse atalho.",
    "Nos geradores comerciais a generalizacao foi heterogenea (Grok e Kling perto do acaso)."
   ],
-  "elapsed_s": 79.5,
+  "elapsed_s": 108.7,
+  "report": {
+   "breakdown": {
+    "by_family": [
+     {
+      "key": "lbp",
+      "points": -0.1829,
+      "strength": -1.0
+     },
+     {
+      "key": "photo",
+      "points": 0.1182,
+      "strength": 0.647
+     },
+     {
+      "key": "fft",
+      "points": -0.1086,
+      "strength": -0.594
+     },
+     {
+      "key": "residual",
+      "points": -0.0755,
+      "strength": -0.413
+     },
+     {
+      "key": "sobel",
+      "points": 0.07,
+      "strength": 0.383
+     },
+     {
+      "key": "patch",
+      "points": -0.0229,
+      "strength": -0.125
+     },
+     {
+      "key": "lap",
+      "points": 0.0226,
+      "strength": 0.124
+     },
+     {
+      "key": "shadow",
+      "points": 0.0202,
+      "strength": 0.111
+     },
+     {
+      "key": "sift",
+      "points": 0.0123,
+      "strength": 0.067
+     }
+    ],
+    "by_region": [
+     {
+      "key": "boca",
+      "points": -0.0816,
+      "strength": -1.0
+     },
+     {
+      "key": "rosto_completo",
+      "points": -0.0552,
+      "strength": -0.677
+     },
+     {
+      "key": "corpo",
+      "points": -0.0443,
+      "strength": -0.544
+     },
+     {
+      "key": "olhos",
+      "points": 0.0221,
+      "strength": 0.271
+     },
+     {
+      "key": "fundo",
+      "points": 0.0126,
+      "strength": 0.154
+     }
+    ],
+    "by_kind": [
+     {
+      "key": "tempo",
+      "points": -0.1242,
+      "strength": -1.0
+     },
+     {
+      "key": "quadro",
+      "points": -0.0222,
+      "strength": -0.178
+     }
+    ],
+    "coverage": {
+     "boca": 0.992,
+     "corpo": 1.0,
+     "fundo": 0.921,
+     "olhos": 1.0,
+     "rosto_completo": 1.0
+    },
+    "ridge_raw": 0.3536
+   },
+   "reliability": {
+    "level": "baixa",
+    "reasons": [
+     {
+      "kind": "fps",
+      "text": "O v\u00eddeo tem 25 quadros por segundo; os v\u00eddeos de IA usados no treino t\u00eam 16 ou 24. O sistema costuma errar fora dessa faixa."
+     }
+    ]
+   },
+   "model_id": "df26_ensemble_v1",
+   "analyzed_at": "2026-12-01 16:55:06"
+  },
   "demo": {
    "true_label": "Real",
    "family": "Real",
@@ -41,12 +151,117 @@
    "bits_per_pixel": 0.1193,
    "matches_open_generator_encoding": false
   },
+  "normalized": null,
   "warnings": [
    "Escore de demonstracao: sem limiar operacional validado (protocolo).",
    "Emenda 3: metadados do arquivo (duracao, FPS) separam falsos abertos de reais; o modelo pode herdar esse atalho.",
    "Nos geradores comerciais a generalizacao foi heterogenea (Grok e Kling perto do acaso)."
   ],
-  "elapsed_s": 62.6,
+  "elapsed_s": 102.9,
+  "report": {
+   "breakdown": {
+    "by_family": [
+     {
+      "key": "lbp",
+      "points": -0.8273,
+      "strength": -1.0
+     },
+     {
+      "key": "lap",
+      "points": 0.1453,
+      "strength": 0.176
+     },
+     {
+      "key": "photo",
+      "points": -0.0695,
+      "strength": -0.084
+     },
+     {
+      "key": "sift",
+      "points": 0.0569,
+      "strength": 0.069
+     },
+     {
+      "key": "sobel",
+      "points": 0.0407,
+      "strength": 0.049
+     },
+     {
+      "key": "residual",
+      "points": 0.0306,
+      "strength": 0.037
+     },
+     {
+      "key": "shadow",
+      "points": 0.0295,
+      "strength": 0.036
+     },
+     {
+      "key": "fft",
+      "points": 0.0103,
+      "strength": 0.012
+     },
+     {
+      "key": "patch",
+      "points": 0.0096,
+      "strength": 0.012
+     }
+    ],
+    "by_region": [
+     {
+      "key": "fundo",
+      "points": -0.1887,
+      "strength": -1.0
+     },
+     {
+      "key": "corpo",
+      "points": -0.1603,
+      "strength": -0.85
+     },
+     {
+      "key": "olhos",
+      "points": -0.1366,
+      "strength": -0.724
+     },
+     {
+      "key": "rosto_completo",
+      "points": -0.0464,
+      "strength": -0.246
+     },
+     {
+      "key": "boca",
+      "points": -0.0417,
+      "strength": -0.221
+     }
+    ],
+    "by_kind": [
+     {
+      "key": "quadro",
+      "points": -0.6388,
+      "strength": -1.0
+     },
+     {
+      "key": "tempo",
+      "points": 0.065,
+      "strength": 0.102
+     }
+    ],
+    "coverage": {
+     "boca": 1.0,
+     "corpo": 1.0,
+     "fundo": 0.921,
+     "olhos": 1.0,
+     "rosto_completo": 1.0
+    },
+    "ridge_raw": -0.0738
+   },
+   "reliability": {
+    "level": "moderada",
+    "reasons": []
+   },
+   "model_id": "df26_ensemble_v1",
+   "analyzed_at": "2026-12-01 16:56:48"
+  },
   "demo": {
    "true_label": "Real",
    "family": "Real",
@@ -69,12 +284,122 @@
    "bits_per_pixel": 0.0286,
    "matches_open_generator_encoding": true
   },
+  "normalized": null,
   "warnings": [
    "Escore de demonstracao: sem limiar operacional validado (protocolo).",
    "Emenda 3: metadados do arquivo (duracao, FPS) separam falsos abertos de reais; o modelo pode herdar esse atalho.",
    "Nos geradores comerciais a generalizacao foi heterogenea (Grok e Kling perto do acaso)."
   ],
-  "elapsed_s": 63.6,
+  "elapsed_s": 115.4,
+  "report": {
+   "breakdown": {
+    "by_family": [
+     {
+      "key": "lbp",
+      "points": 0.1866,
+      "strength": 1.0
+     },
+     {
+      "key": "residual",
+      "points": -0.1523,
+      "strength": -0.816
+     },
+     {
+      "key": "photo",
+      "points": 0.1232,
+      "strength": 0.66
+     },
+     {
+      "key": "lap",
+      "points": 0.0636,
+      "strength": 0.341
+     },
+     {
+      "key": "sift",
+      "points": 0.0588,
+      "strength": 0.315
+     },
+     {
+      "key": "shadow",
+      "points": 0.0516,
+      "strength": 0.276
+     },
+     {
+      "key": "fft",
+      "points": -0.0379,
+      "strength": -0.203
+     },
+     {
+      "key": "sobel",
+      "points": 0.0288,
+      "strength": 0.154
+     },
+     {
+      "key": "patch",
+      "points": -0.0077,
+      "strength": -0.041
+     }
+    ],
+    "by_region": [
+     {
+      "key": "rosto_completo",
+      "points": 0.155,
+      "strength": 1.0
+     },
+     {
+      "key": "corpo",
+      "points": 0.0937,
+      "strength": 0.605
+     },
+     {
+      "key": "olhos",
+      "points": 0.0934,
+      "strength": 0.603
+     },
+     {
+      "key": "boca",
+      "points": -0.059,
+      "strength": -0.381
+     },
+     {
+      "key": "fundo",
+      "points": 0.0316,
+      "strength": 0.204
+     }
+    ],
+    "by_kind": [
+     {
+      "key": "quadro",
+      "points": 0.3645,
+      "strength": 1.0
+     },
+     {
+      "key": "tempo",
+      "points": -0.0497,
+      "strength": -0.136
+     }
+    ],
+    "coverage": {
+     "boca": 0.997,
+     "corpo": 1.0,
+     "fundo": 0.921,
+     "olhos": 1.0,
+     "rosto_completo": 1.0
+    },
+    "ridge_raw": 0.8147
+   },
+   "reliability": {
+    "level": "baixa",
+    "reasons": [
+     {
+      "kind": "format",
+      "text": "O arquivo tem o mesmo formato dos v\u00eddeos de IA do treino. O sistema pode estar reagindo ao formato e n\u00e3o ao conte\u00fado."
+     }
+    ]
+   },
+   "model_id": "df26_ensemble_v1",
+   "analyzed_at": "2026-12-01 16:58:44"
+  },
   "demo": {
    "true_label": "Fake",
    "family": "HunyuanVideo_1.5",
@@ -97,12 +422,122 @@
    "bits_per_pixel": 0.0495,
    "matches_open_generator_encoding": true
   },
+  "normalized": null,
   "warnings": [
    "Escore de demonstracao: sem limiar operacional validado (protocolo).",
    "Emenda 3: metadados do arquivo (duracao, FPS) separam falsos abertos de reais; o modelo pode herdar esse atalho.",
    "Nos geradores comerciais a generalizacao foi heterogenea (Grok e Kling perto do acaso)."
   ],
-  "elapsed_s": 64.7,
+  "elapsed_s": 113.9,
+  "report": {
+   "breakdown": {
+    "by_family": [
+     {
+      "key": "lbp",
+      "points": 0.1996,
+      "strength": 1.0
+     },
+     {
+      "key": "sobel",
+      "points": 0.1064,
+      "strength": 0.533
+     },
+     {
+      "key": "residual",
+      "points": -0.075,
+      "strength": -0.376
+     },
+     {
+      "key": "shadow",
+      "points": 0.0578,
+      "strength": 0.29
+     },
+     {
+      "key": "lap",
+      "points": 0.0573,
+      "strength": 0.287
+     },
+     {
+      "key": "fft",
+      "points": -0.0407,
+      "strength": -0.204
+     },
+     {
+      "key": "photo",
+      "points": -0.0388,
+      "strength": -0.194
+     },
+     {
+      "key": "patch",
+      "points": 0.0279,
+      "strength": 0.14
+     },
+     {
+      "key": "sift",
+      "points": 0.0028,
+      "strength": 0.014
+     }
+    ],
+    "by_region": [
+     {
+      "key": "olhos",
+      "points": 0.0807,
+      "strength": 1.0
+     },
+     {
+      "key": "rosto_completo",
+      "points": 0.0768,
+      "strength": 0.951
+     },
+     {
+      "key": "corpo",
+      "points": 0.0736,
+      "strength": 0.911
+     },
+     {
+      "key": "fundo",
+      "points": 0.0484,
+      "strength": 0.599
+     },
+     {
+      "key": "boca",
+      "points": 0.0179,
+      "strength": 0.222
+     }
+    ],
+    "by_kind": [
+     {
+      "key": "quadro",
+      "points": 0.3135,
+      "strength": 1.0
+     },
+     {
+      "key": "tempo",
+      "points": -0.0161,
+      "strength": -0.051
+     }
+    ],
+    "coverage": {
+     "boca": 0.987,
+     "corpo": 1.0,
+     "fundo": 0.921,
+     "olhos": 1.0,
+     "rosto_completo": 1.0
+    },
+    "ridge_raw": 0.7974
+   },
+   "reliability": {
+    "level": "baixa",
+    "reasons": [
+     {
+      "kind": "format",
+      "text": "O arquivo tem o mesmo formato dos v\u00eddeos de IA do treino. O sistema pode estar reagindo ao formato e n\u00e3o ao conte\u00fado."
+     }
+    ]
+   },
+   "model_id": "df26_ensemble_v1",
+   "analyzed_at": "2026-12-01 17:00:38"
+  },
   "demo": {
    "true_label": "Fake",
    "family": "Wan_2.2",
@@ -125,12 +560,117 @@
    "bits_per_pixel": 0.1639,
    "matches_open_generator_encoding": false
   },
+  "normalized": null,
   "warnings": [
    "Escore de demonstracao: sem limiar operacional validado (protocolo).",
    "Emenda 3: metadados do arquivo (duracao, FPS) separam falsos abertos de reais; o modelo pode herdar esse atalho.",
    "Nos geradores comerciais a generalizacao foi heterogenea (Grok e Kling perto do acaso)."
   ],
-  "elapsed_s": 72.1,
+  "elapsed_s": 121.1,
+  "report": {
+   "breakdown": {
+    "by_family": [
+     {
+      "key": "photo",
+      "points": 0.2275,
+      "strength": 1.0
+     },
+     {
+      "key": "patch",
+      "points": -0.157,
+      "strength": -0.69
+     },
+     {
+      "key": "lap",
+      "points": 0.1372,
+      "strength": 0.603
+     },
+     {
+      "key": "sift",
+      "points": 0.1144,
+      "strength": 0.503
+     },
+     {
+      "key": "lbp",
+      "points": 0.1119,
+      "strength": 0.492
+     },
+     {
+      "key": "residual",
+      "points": 0.0749,
+      "strength": 0.329
+     },
+     {
+      "key": "sobel",
+      "points": 0.0413,
+      "strength": 0.181
+     },
+     {
+      "key": "shadow",
+      "points": -0.0379,
+      "strength": -0.166
+     },
+     {
+      "key": "fft",
+      "points": -0.0341,
+      "strength": -0.15
+     }
+    ],
+    "by_region": [
+     {
+      "key": "boca",
+      "points": 0.2898,
+      "strength": 1.0
+     },
+     {
+      "key": "rosto_completo",
+      "points": 0.2287,
+      "strength": 0.789
+     },
+     {
+      "key": "corpo",
+      "points": -0.0875,
+      "strength": -0.302
+     },
+     {
+      "key": "olhos",
+      "points": 0.0328,
+      "strength": 0.113
+     },
+     {
+      "key": "fundo",
+      "points": 0.0143,
+      "strength": 0.049
+     }
+    ],
+    "by_kind": [
+     {
+      "key": "tempo",
+      "points": 0.2951,
+      "strength": 1.0
+     },
+     {
+      "key": "quadro",
+      "points": 0.183,
+      "strength": 0.62
+     }
+    ],
+    "coverage": {
+     "boca": 1.0,
+     "corpo": 1.0,
+     "fundo": 0.921,
+     "olhos": 1.0,
+     "rosto_completo": 1.0
+    },
+    "ridge_raw": 0.9781
+   },
+   "reliability": {
+    "level": "moderada",
+    "reasons": []
+   },
+   "model_id": "df26_ensemble_v1",
+   "analyzed_at": "2026-12-01 17:02:39"
+  },
   "demo": {
    "true_label": "Fake",
    "family": "Veo_3.1",
@@ -153,12 +693,122 @@
    "bits_per_pixel": 0.1756,
    "matches_open_generator_encoding": false
   },
+  "normalized": null,
   "warnings": [
    "Escore de demonstracao: sem limiar operacional validado (protocolo).",
    "Emenda 3: metadados do arquivo (duracao, FPS) separam falsos abertos de reais; o modelo pode herdar esse atalho.",
    "Nos geradores comerciais a generalizacao foi heterogenea (Grok e Kling perto do acaso)."
   ],
-  "elapsed_s": 70.3,
+  "elapsed_s": 127.9,
+  "report": {
+   "breakdown": {
+    "by_family": [
+     {
+      "key": "lbp",
+      "points": -0.079,
+      "strength": -1.0
+     },
+     {
+      "key": "patch",
+      "points": 0.0564,
+      "strength": 0.713
+     },
+     {
+      "key": "lap",
+      "points": 0.046,
+      "strength": 0.582
+     },
+     {
+      "key": "residual",
+      "points": 0.0313,
+      "strength": 0.396
+     },
+     {
+      "key": "photo",
+      "points": -0.023,
+      "strength": -0.29
+     },
+     {
+      "key": "fft",
+      "points": -0.0178,
+      "strength": -0.225
+     },
+     {
+      "key": "sobel",
+      "points": 0.0141,
+      "strength": 0.178
+     },
+     {
+      "key": "sift",
+      "points": 0.0083,
+      "strength": 0.105
+     },
+     {
+      "key": "shadow",
+      "points": -0.0048,
+      "strength": -0.061
+     }
+    ],
+    "by_region": [
+     {
+      "key": "boca",
+      "points": 0.1984,
+      "strength": 1.0
+     },
+     {
+      "key": "rosto_completo",
+      "points": -0.0839,
+      "strength": -0.423
+     },
+     {
+      "key": "corpo",
+      "points": -0.0801,
+      "strength": -0.404
+     },
+     {
+      "key": "fundo",
+      "points": -0.0748,
+      "strength": -0.377
+     },
+     {
+      "key": "olhos",
+      "points": 0.0718,
+      "strength": 0.362
+     }
+    ],
+    "by_kind": [
+     {
+      "key": "tempo",
+      "points": 0.048,
+      "strength": 1.0
+     },
+     {
+      "key": "quadro",
+      "points": -0.0166,
+      "strength": -0.345
+     }
+    ],
+    "coverage": {
+     "boca": 1.0,
+     "corpo": 1.0,
+     "fundo": 0.921,
+     "olhos": 1.0,
+     "rosto_completo": 1.0
+    },
+    "ridge_raw": 0.5315
+   },
+   "reliability": {
+    "level": "baixa",
+    "reasons": [
+     {
+      "kind": "disagree",
+      "text": "Os tr\u00eas modelos discordam bastante entre si."
+     }
+    ]
+   },
+   "model_id": "df26_ensemble_v1",
+   "analyzed_at": "2026-12-01 17:04:47"
+  },
   "demo": {
    "true_label": "Fake",
    "family": "Grok_Imagine",
@@ -181,12 +831,122 @@
    "bits_per_pixel": 0.2167,
    "matches_open_generator_encoding": false
   },
+  "normalized": null,
   "warnings": [
    "Escore de demonstracao: sem limiar operacional validado (protocolo).",
    "Emenda 3: metadados do arquivo (duracao, FPS) separam falsos abertos de reais; o modelo pode herdar esse atalho.",
    "Nos geradores comerciais a generalizacao foi heterogenea (Grok e Kling perto do acaso)."
   ],
-  "elapsed_s": 71.1,
+  "elapsed_s": 125.9,
+  "report": {
+   "breakdown": {
+    "by_family": [
+     {
+      "key": "lbp",
+      "points": -0.2436,
+      "strength": -1.0
+     },
+     {
+      "key": "residual",
+      "points": 0.1336,
+      "strength": 0.549
+     },
+     {
+      "key": "fft",
+      "points": -0.1247,
+      "strength": -0.512
+     },
+     {
+      "key": "sift",
+      "points": 0.1202,
+      "strength": 0.493
+     },
+     {
+      "key": "photo",
+      "points": -0.0756,
+      "strength": -0.31
+     },
+     {
+      "key": "patch",
+      "points": 0.0598,
+      "strength": 0.246
+     },
+     {
+      "key": "sobel",
+      "points": -0.0493,
+      "strength": -0.202
+     },
+     {
+      "key": "lap",
+      "points": -0.0276,
+      "strength": -0.113
+     },
+     {
+      "key": "shadow",
+      "points": -0.0047,
+      "strength": -0.019
+     }
+    ],
+    "by_region": [
+     {
+      "key": "corpo",
+      "points": -0.1066,
+      "strength": -1.0
+     },
+     {
+      "key": "rosto_completo",
+      "points": -0.0995,
+      "strength": -0.933
+     },
+     {
+      "key": "boca",
+      "points": -0.06,
+      "strength": -0.563
+     },
+     {
+      "key": "fundo",
+      "points": 0.0535,
+      "strength": 0.502
+     },
+     {
+      "key": "olhos",
+      "points": 0.0007,
+      "strength": 0.006
+     }
+    ],
+    "by_kind": [
+     {
+      "key": "quadro",
+      "points": -0.4471,
+      "strength": -1.0
+     },
+     {
+      "key": "tempo",
+      "points": 0.2353,
+      "strength": 0.526
+     }
+    ],
+    "coverage": {
+     "boca": 1.0,
+     "corpo": 1.0,
+     "fundo": 0.921,
+     "olhos": 1.0,
+     "rosto_completo": 1.0
+    },
+    "ridge_raw": 0.2882
+   },
+   "reliability": {
+    "level": "baixa",
+    "reasons": [
+     {
+      "kind": "disagree",
+      "text": "Os tr\u00eas modelos discordam bastante entre si."
+     }
+    ]
+   },
+   "model_id": "df26_ensemble_v1",
+   "analyzed_at": "2026-12-01 17:06:53"
+  },
   "demo": {
    "true_label": "Fake",
    "family": "Kling_3.0",
@@ -209,12 +969,122 @@
    "bits_per_pixel": 0.2557,
    "matches_open_generator_encoding": false
   },
+  "normalized": null,
   "warnings": [
    "Escore de demonstracao: sem limiar operacional validado (protocolo).",
    "Emenda 3: metadados do arquivo (duracao, FPS) separam falsos abertos de reais; o modelo pode herdar esse atalho.",
    "Nos geradores comerciais a generalizacao foi heterogenea (Grok e Kling perto do acaso)."
   ],
-  "elapsed_s": 67.3,
+  "elapsed_s": 127.0,
+  "report": {
+   "breakdown": {
+    "by_family": [
+     {
+      "key": "lbp",
+      "points": -0.3613,
+      "strength": -1.0
+     },
+     {
+      "key": "photo",
+      "points": 0.2286,
+      "strength": 0.633
+     },
+     {
+      "key": "residual",
+      "points": -0.1328,
+      "strength": -0.368
+     },
+     {
+      "key": "lap",
+      "points": 0.1232,
+      "strength": 0.341
+     },
+     {
+      "key": "patch",
+      "points": -0.0472,
+      "strength": -0.131
+     },
+     {
+      "key": "sobel",
+      "points": 0.0422,
+      "strength": 0.117
+     },
+     {
+      "key": "fft",
+      "points": -0.028,
+      "strength": -0.077
+     },
+     {
+      "key": "sift",
+      "points": -0.0247,
+      "strength": -0.068
+     },
+     {
+      "key": "shadow",
+      "points": -0.0114,
+      "strength": -0.031
+     }
+    ],
+    "by_region": [
+     {
+      "key": "corpo",
+      "points": -0.2184,
+      "strength": -1.0
+     },
+     {
+      "key": "fundo",
+      "points": -0.1792,
+      "strength": -0.82
+     },
+     {
+      "key": "olhos",
+      "points": 0.1391,
+      "strength": 0.637
+     },
+     {
+      "key": "rosto_completo",
+      "points": 0.067,
+      "strength": 0.307
+     },
+     {
+      "key": "boca",
+      "points": -0.0199,
+      "strength": -0.091
+     }
+    ],
+    "by_kind": [
+     {
+      "key": "tempo",
+      "points": -0.266,
+      "strength": -1.0
+     },
+     {
+      "key": "quadro",
+      "points": 0.0546,
+      "strength": 0.205
+     }
+    ],
+    "coverage": {
+     "boca": 0.989,
+     "corpo": 1.0,
+     "fundo": 0.921,
+     "olhos": 1.0,
+     "rosto_completo": 1.0
+    },
+    "ridge_raw": 0.2886
+   },
+   "reliability": {
+    "level": "baixa",
+    "reasons": [
+     {
+      "kind": "fps",
+      "text": "O v\u00eddeo tem 30 quadros por segundo; os v\u00eddeos de IA usados no treino t\u00eam 16 ou 24. O sistema costuma errar fora dessa faixa."
+     }
+    ]
+   },
+   "model_id": "df26_ensemble_v1",
+   "analyzed_at": "2026-12-01 17:09:00"
+  },
   "demo": {
    "true_label": "Fake",
    "family": "Wan_2.6",

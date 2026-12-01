@@ -45,3 +45,7 @@ HTTP 422, não pontuados.
 ```
 O treino exige o dataset e o Gold do release (materialização de ~9 h); está descrito em
 `docs/emenda_modelo_final_ensemble.md`. Os vídeos do DF26 não são versionados (licença LOGOS).
+
+## Interface
+
+A página (`serving/static/index.html`) tem quatro telas: Analisar, Relatório (explicação em linguagem simples, com decomposição do Ridge, confiabilidade e desempenho por gerador), Histórico (salvo só no navegador) e Metodologia. Dados extras: `GET /api/evidence` (gerado por `python -m serving.build_evidence`) e o campo `report` de cada resposta. Para regenerar a galeria: `python -m serving.precompute`.

@@ -1,0 +1,76 @@
+{
+ "model": "df26_ensemble_v1",
+ "rows": [
+  {
+   "generator": "HunyuanVideo 1.5",
+   "kind": "aberto",
+   "fps": 24,
+   "pairs_of_100": 97,
+   "detected_pct": 88,
+   "real_released_pct": 93,
+   "n_fake": 114,
+   "n_real": 57
+  },
+  {
+   "generator": "LTX 2.3",
+   "kind": "aberto",
+   "fps": 24,
+   "pairs_of_100": 98,
+   "detected_pct": 88,
+   "real_released_pct": 98,
+   "n_fake": 114,
+   "n_real": 57
+  },
+  {
+   "generator": "Wan 2.2",
+   "kind": "aberto",
+   "fps": 16,
+   "pairs_of_100": 79,
+   "detected_pct": 2,
+   "real_released_pct": 95,
+   "n_fake": 114,
+   "n_real": 57
+  },
+  {
+   "generator": "Grok Imagine",
+   "kind": "comercial",
+   "fps": 24,
+   "pairs_of_100": 92,
+   "detected_pct": 70,
+   "real_released_pct": 96,
+   "n_fake": 43,
+   "n_real": 57
+  },
+  {
+   "generator": "Kling 3.0",
+   "kind": "comercial",
+   "fps": 24,
+   "pairs_of_100": 93,
+   "detected_pct": 52,
+   "real_released_pct": 96,
+   "n_fake": 42,
+   "n_real": 57
+  },
+  {
+   "generator": "Veo 3.1",
+   "kind": "comercial",
+   "fps": 24,
+   "pairs_of_100": 97,
+   "detected_pct": 86,
+   "real_released_pct": 96,
+   "n_fake": 43,
+   "n_real": 57
+  },
+  {
+   "generator": "Wan 2.6",
+   "kind": "comercial",
+   "fps": 30,
+   "pairs_of_100": 72,
+   "detected_pct": 0,
+   "real_released_pct": 96,
+   "n_fake": 42,
+   "n_real": 57
+  }
+ ],
+ "source": "Avaliação com 7 testes, cada um com um gerador de vídeo que o sistema não viu no treino (Emenda 4)."
+}

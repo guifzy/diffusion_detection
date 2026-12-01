@@ -9,8 +9,8 @@ stages:
       size: 171679
     - path: methodology/final_model.py
       hash: md5
-      md5: 18a0bd13c4459fe18cd1a0cd563d3965
-      size: 14947
+      md5: 0564cb12045db391f2e37a08bce22a99
+      size: 17049
     - path: methodology/final_model.yaml
       hash: md5
       md5: f81ed720c540d3be75029fd116a3207a
@@ -26,6 +26,6 @@ stages:
     outs:
     - path: artifacts/final_ensemble_v1
       hash: md5
-      md5: a88fe1b8c33686a15c79bc49e77e72a2.dir
-      size: 14546014
-      nfiles: 2
+      md5: 7fa734251b0bfb15b43189a1682261ec.dir
+      size: 14782638
+      nfiles: 3

@@ -28,7 +28,7 @@ def main():
             rows = rows[rows.df26_generator_family.eq(family)]
         for row in rows.head(count).itertuples():
             digest = sha256_of(row.storage_path)
-            if digest in cache:
+            if digest in cache and 'report' in cache[digest]:
                 continue
             result = analyze(row.storage_path, model)
             name = family or 'Real'

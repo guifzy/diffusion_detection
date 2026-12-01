@@ -96,6 +96,46 @@ def _population(manifest, plan, status, config):
     return rows[keep]
 
 
+def ridge_reference(table, labels, scorer):
+    """Media balanceada (50% reais, 50% falsos) dos sinais padronizados do treino: o 'video neutro' do Ridge.
+
+    Ridge: score = 0,5 + soma de coef x (valor - media_balanceada), entao a contribuicao de cada sinal e exata e
+    relativa a esse video neutro (nao ao video tipico do treino, que e 86% falso).
+    """
+    x = scorer.prep.transform(table.loc[labels.index]).to_numpy()
+    y = labels.eq('Fake').to_numpy()
+    w = np.where(y, .5 / y.sum(), .5 / (~y).sum())
+    return pd.Series(np.average(x, axis=0, weights=w), index=scorer.prep.columns_)
+
+
+def save_reference(table, train_rows, scorer, out):
+    ref = ridge_reference(table, train_rows.label, scorer)
+    (Path(out) / 'ridge_reference.json').write_text(json.dumps(ref.to_dict()))
+    return ref
+
+
+def training_data():
+    config, spec = load_config(), load_protocol()
+    directory = release_directory()
+    export = directory / 'export'
+    status = pd.read_csv(export / 'coverage.csv').set_index('video_id').status
+    manifest = pd.read_csv(MANIFEST)
+    plan = contract(manifest)
+    catalog = pd.read_csv(ROOT / spec['representation']['inventory'])
+    regional = regional_view(pd.read_parquet(export / 'gold_video_region_dataset.parquet'), catalog.gold_column.tolist())
+    rows = _population(manifest, plan, status, config)
+    table = arm_tables(regional, catalog, rows.index.tolist())[config['arm']].dropna(how='all')
+    return table, rows.loc[table.index]
+
+
+def reference():
+    """Gera ridge_reference.json do modelo ja treinado, sem retreinar."""
+    model = load_model()
+    table, train_rows = training_data()
+    ridge = next(m for m in model.members if m.name == 'ridge')
+    save_reference(table, train_rows, ridge.scorer, ROOT / load_config()['output_dir'])
+
+
 def train():
     config, spec = load_config(), load_protocol()
     seed, folds = spec['evaluation']['seed'], spec['evaluation']['inner_folds']
@@ -149,12 +189,16 @@ def train():
     out.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, out / 'model.joblib')
     write_json(card, out / 'model_card.json')
+    save_reference(table, train_rows, members[0].scorer, out)
     print(json.dumps(card, indent=1, default=str)[:1500])
 
 
 def load_model(path=None):
     path = Path(path) if path else ROOT / load_config()['output_dir'] / 'model.joblib'
-    return joblib.load(path)
+    model = joblib.load(path)
+    reference = path.parent / 'ridge_reference.json'
+    model.ridge_reference = pd.Series(json.loads(reference.read_text())) if reference.exists() else None
+    return model
 
 
 def encoding_report(video):
@@ -267,12 +311,14 @@ if __name__ == '__main__':
     # Re-import so pickled classes live in 'methodology.final_model', not '__main__' (needed by the server).
     import methodology.final_model as module
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['train', 'evaluate', 'predict'])
+    parser.add_argument('action', choices=['train', 'evaluate', 'predict', 'reference'])
     parser.add_argument('video', nargs='?')
     args = parser.parse_args()
     if args.action == 'train':
         module.train()
     elif args.action == 'evaluate':
         module.evaluate()
+    elif args.action == 'reference':
+        module.reference()
     else:
         print(json.dumps(module.predict(args.video), indent=2, default=str))
