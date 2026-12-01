@@ -273,8 +273,10 @@ def main():
     oof_table = pd.concat(oof_rows, ignore_index=True)
     # --- E. verification against published artifacts
     verification = []
+    official = predictions.set_index(['family', 'video_id'])  # real videos repeat across folds: key by fold too
     for arm in ARMS:
-        diff = (scores[f'{arm}__ridge'] - predictions.set_index('video_id').loc[scores.video_id, arm].to_numpy()).abs()
+        reference = official.loc[list(zip(scores.family, scores.video_id)), arm].to_numpy(float)
+        diff = np.abs(scores[f'{arm}__ridge'].to_numpy(float) - reference)
         verification.append(dict(check=f'ridge_{arm}_max_abs_diff_vs_predictions', value=float(np.nanmax(diff))))
     published_metrics = pd.read_csv(directory / 'model_sensitivity/metrics.csv')
     for model, label in (('random_forest', 'random_forest'), ('hist_boosting', 'hist_boosting')):
