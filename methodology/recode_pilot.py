@@ -5,6 +5,7 @@
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -22,13 +23,21 @@ from src.research.protocol import ROOT, load_protocol, sha256
 from src.research.regional_comparison import tabular_score
 from src.research.temporal_development import arm_tables
 
-AMENDMENT = 'docs/emenda_piloto_recodificacao.md'
+# Variante do padrao de recodificacao: v1 = Emenda 5 (CRF 18); v2 = Emenda 6 (bitrate fixo CBR). Escolhida por RECODE_VARIANT.
+VARIANT = os.environ.get('RECODE_VARIANT', 'v1')
+AMENDMENT = {'v1': 'docs/emenda_piloto_recodificacao.md', 'v2': 'docs/emenda_piloto_recodificacao_bitrate_fixo.md'}[VARIANT]
 SAMPLE = ROOT / 'methodology/recode_pilot_sample.csv'
-WORK = ROOT / 'data/df26/recode_pilot_v1'
+WORK = ROOT / f'data/df26/recode_pilot_{VARIANT}'
 SEED, N_REAL, N_FAKE = 26, 60, 20
 GENERATORS = ('HunyuanVideo_1.5', 'LTX_2.3', 'Wan_2.2', 'Grok_Imagine', 'Kling_3.0', 'Veo_3.1', 'Wan_2.6')
 FFMPEG = ['ffmpeg', '-y', '-loglevel', 'error']
-RECODE_ARGS = ['-t', '5', '-vf', 'fps=24', '-an', '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p']
+RECODE_ARGS = {
+    'v1': ['-t', '5', '-vf', 'fps=24', '-an', '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p'],
+    # 2 Mbps CBR com preenchimento (nal-hrd=cbr): taxa de bits, tamanho e bits por pixel quase iguais para todos os videos.
+    'v2': ['-t', '5', '-vf', 'fps=24', '-an', '-c:v', 'libx264', '-b:v', '2000k', '-minrate', '2000k', '-maxrate', '2000k',
+           '-bufsize', '2000k', '-x264-params', 'nal-hrd=cbr:force-cfr=1', '-g', '48', '-bf', '2', '-profile:v', 'high',
+           '-preset', 'medium', '-pix_fmt', 'yuv420p'],
+}[VARIANT]
 
 
 def sample():
