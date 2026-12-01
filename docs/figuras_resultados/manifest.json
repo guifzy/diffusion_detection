@@ -8,31 +8,12 @@
     "secondary_metrics/thresholds.csv": "12099110b6311632aaf22c8928c8c98909d3bd8f9171833833acdac950cffc2f",
     "export/coverage.csv": "956f2a03393b71cf3b236b6be125f9385b61964181ee3d44dbd2b584429dbd72"
   },
-  "script_sha256": "41498d526c7159f400845be00d7513b92835e266a4c011d21522c5cb18d55569",
-  "examples": [
-    {
-      "family": "HunyuanVideo_1.5",
-      "origin": "Studio_Interview/i933eFak1Kk_1_25to326",
-      "real": "df26__real__Studio_Interview__i933eFak1Kk_1_25to326",
-      "fake": "df26__fake__Studio_Interview__HunyuanVideo_1.5_14b_i2v__i933eFak1Kk_1_25to326"
-    },
-    {
-      "family": "LTX_2.3",
-      "origin": "Studio_Interview/i933eFak1Kk_1_25to326",
-      "real": "df26__real__Studio_Interview__i933eFak1Kk_1_25to326",
-      "fake": "df26__fake__Studio_Interview__LTX_2.3_distilled_i2v__i933eFak1Kk_1_25to326"
-    },
-    {
-      "family": "Wan_2.2",
-      "origin": "Studio_Interview/i933eFak1Kk_1_25to326",
-      "real": "df26__real__Studio_Interview__i933eFak1Kk_1_25to326",
-      "fake": "df26__fake__Studio_Interview__Wan_2.2_14b_i2v__i933eFak1Kk_1_25to326"
-    }
-  ],
+  "script_sha256": "52069a32992db1de409214d266c5352d650f91d17f39d26b195b853d25d6974f",
+  "examples": [],
   "outputs": {
     "figuras/F10_controle_q.pdf": "34e0066825f359b15434c137a8c64dda25598bc2ec99c185e0300cfda3b45dcf",
     "figuras/F10_controle_q.png": "de317d9608e9ad3261e43dc3fdc7d5ca449a7f6a8841872b9de65a545c4e7a53",
-    "figuras/F11_cobertura_regional.pdf": "e3d612d70bc3ddae92aaf550685ed6359dfd9551531a44acd3be16b4ce18e53e",
+    "figuras/F11_cobertura_regional.pdf": "4b15ef3faef759e140a544e514fe0aae5fa3ffd5646646fd087216365cd833c2",
     "figuras/F11_cobertura_regional.png": "683d56c64205965c7f129cbf17b49065f067ecd404895778ba26851ad6ea7334",
     "figuras/F12_distribuicao_escores.pdf": "59737d9b7dc4656d862f0bc9f74d00b5404db8884987960d4ba5ce951c449910",
     "figuras/F12_distribuicao_escores.png": "b195d7133eecda80b35b9e46e94219c1adb8e417ff03c729b30616b30903582d",
@@ -50,6 +31,8 @@
     "figuras/F18_auroc_por_codificacao.png": "e9fe585fe2eab943a7f492ddea92181081264cd19f4bf7dd51fead466aa4e72a",
     "figuras/F19_confiabilidade_platt.pdf": "725d3c6f071a689029efdc44b5a3deb234fe5b8187a7d7db52ccd05e16143f7e",
     "figuras/F19_confiabilidade_platt.png": "b6c009e60e2d04a5b62e0ca3b25c7f40bd86f371df3e0bcb4d63c5cffba00ceb",
+    "figuras/F20_ensemble_final.pdf": "924be503ab32415a1b8ef81a456f5d01b67c3f671f096b614b4426ebf2d57c02",
+    "figuras/F20_ensemble_final.png": "6ec52d1c3cdbce3c44e71e31f8534ef5728c73d20cec3ed5431b040e562d7094",
     "figuras/F2_protocolo.pdf": "1a220594d16832835d28787f1bb7fe4c6f724547b9e1d94030f67c02e36b3cac",
     "figuras/F2_protocolo.png": "c123f70592ad429610a13ab2f3e863da972fefe130b1d8099bc9ddcf9705a508",
     "figuras/F3_regioes_mediapipe_exemplo.png": "574839fd6d38c37d3938608efee3e761ec63853f8dcd7f5c3d107009bb9666ea",
@@ -58,7 +41,7 @@
     "figuras/F4_painel_forense_Wan_2.2.png": "6c7756dd734553bf7128b96f9ca1a330e3aca7adbc1d6d47f0a26e6274afcfd1",
     "figuras/F5_auroc_por_fold.pdf": "829623e003252779256f54664e50378f6297e1ca75bef93eb346258ff4f05a60",
     "figuras/F5_auroc_por_fold.png": "0b67dd7ff399c3224bc3f1cea1e278e37644651012ebcfd5e3f0d0b06248d37a",
-    "figuras/F6_contraste_primario.pdf": "655a89b0444127dfe7ca054a16ebe0259a2b19a3b0cb6651671cb23ad8d79e49",
+    "figuras/F6_contraste_primario.pdf": "b3f058002d20a651aaa21d2bd117922b26ddbea6f785ca97422f1fa783e4ae06",
     "figuras/F6_contraste_primario.png": "da2e905dfd8fca7d3edc9b1427eb4486d6c884369b4f19ec9687e4559dfc1af7",
     "figuras/F7_curvas_roc.pdf": "6ddeb2396044ffcf536dc5575261ca1589e36dc35873c8f7c65594ce1fd50a1e",
     "figuras/F7_curvas_roc.png": "d0a1a339a4f239f5f7449d4c82ac4a2fd433500de6338fa0187f45db57d13588",
@@ -93,6 +76,9 @@
     "tabelas/T16_calibracao.csv": "b0413929405f4e642e5011053a8ba5b489164287896a94b15c566cf1bef8af78",
     "tabelas/T16_calibracao.md": "6c1b5c73f33788953a7e6223a16ce76b9f3fc66441749fb4c19eff6619de5d5a",
     "tabelas/T16_calibracao.tex": "e1aacfa30fad3b64057e6ac6cec3c5749c1dcc46018138a4d07196a686d1898e",
+    "tabelas/T17_ensemble_final.csv": "7da08b52c43a82766aa94d8a82912d6c2463273d3aafef9b3e1d587cbbce32e1",
+    "tabelas/T17_ensemble_final.md": "b6c6de35ac3311c99187e8f0cd693882bbbce7738a98b094ffd8565420990d4e",
+    "tabelas/T17_ensemble_final.tex": "3b5457af90a7170998c676a64c208479541cb1c2bb27355e391d1776137bd7fe",
     "tabelas/T1_composicao.csv": "89803cc720239a484a41b864887f4e6d74a5f3b241857191dc79a17d7ded7ae4",
     "tabelas/T1_composicao.md": "6774261f27552e19c1352952434651a5cd138667a49cfc37d1042b34cb0df63b",
     "tabelas/T1_composicao.tex": "1ba60bb5a6d4549b3681a142fcf44e3cd60c6496dd987f7001e620089058c88e",

@@ -84,7 +84,6 @@ def new(title, section, source="", notes=""):
     text(s, title, .55, .72, 11.2, .80, 28, True, PURPLE)
     picture(s, LOGO, 11.85, .24, .95, .60)
     rect(s, .55, 6.91, 12.23, .012, LINE)
-    text(s, "Guilherme Monteiro  |  TCC • resultados", .55, 7.09, 8, .20, 9, False, GRAY)
     text(s, f"{COUNT[0]:02d}", 12.15, 7.06, .6, .23, 11, True, PURPLE)
     if source:
         text(s, source, .55, 6.58, 12.1, .26, 10, False, GRAY)
@@ -261,14 +260,6 @@ def build():
           [3.0, 9.0], y=2.35, row_h=.66, size=18, bold_first=True)
     text(s, "São medidas estatísticas de aparência. Não provam violação física.", .65, 6.0, 12, .4, 18, True, MAGENTA)
 
-    # 10 ---------------------------------------------------------------- painel
-    s = new("Como os sinais enxergam um quadro", "Método", "F4 • recorte do painel forense (família Wan 2.2) • cada mapa tem escala própria",
-            notes="Recorte do painel forense: quadro, Sobel, FFT e diferença entre quadros, para o real e o gerado. Serve para mostrar o que cada operador enxerga. "
-                  "Não compare intensidades entre operadores diferentes.")
-    picture(s, OUT / "assets/F4_recorte.png", .6, 1.65, 12.1, 4.0)
-    text(s, "Iguais a olho nu; os mapas mostram onde textura, borda, espectro e movimento diferem.",
-         .65, 5.85, 12, .4, 18, True, PURPLE)
-
     # 11 ---------------------------------------------------------------- exemplo V1
     s = new("Um par real × falso, medido pelo modelo", "Exemplo",
             "V1 • Wan 2.2 (família fora do treino) • escore do Ridge, não probabilidade",
@@ -334,20 +325,6 @@ def build():
                      "Veo 0,857 e Wan 2.6 0,832 em X. Grok 0,584 e Kling 0,511 em X, perto do acaso.",
                      pair=("Abertas (fora do treino)", "Comerciais (nunca vistos)"))
 
-    # 19 ------------------------------------------------------- Grok
-    s = new("E o Grok? Com o Ridge, não dá para confiar", "Geradores comerciais", "T8 e T11 • Grok Imagine • sensibilidade pós-hoc rotulada",
-            notes="Resposta direta. Grok e Kling são os piores: AUROC de X perto do acaso. Na análise pós-hoc, RF e boosting ordenam bem (0,94 e 0,95) "
-                  "mas o limiar do treino não transfere: boosting TPR 0,256 a TNR 0,965. É hipótese, ainda sem controle de FPS e compressão.")
-    duel(s, "Ridge (principal)", "RF e boosting (pós-hoc)", y=1.62)
-    table(s, ["Grok Imagine", "AUROC", "Falsos detectados (TPR)"],
-          [["Ridge · espacial (X)", "0,584", "0,233"],
-           ["Ridge · espacial + temporal (Y)", "0,685", "0,233"],
-           ["Random Forest · Y", "0,939", "0,628"],
-           ["Boosting · Y", "0,953", "0,256"]],
-          [5.6, 2.4, 4.0], y=2.35, row_h=.62, size=18, bold_first=True)
-    text(s, "A ordenação melhora muito com não lineares; a decisão em um limiar fixo, não.", .65, 5.55, 12, .45, 19, True, PURPLE)
-    text(s, "Consistente com dependência de FPS e codificação (próximos slides), mas não provado.", .65, 6.05, 12, .4, 16, False, GRAY)
-
     # 20 ------------------------------------------------------- Q
     s = figure_slide("Braços × controle: não é só atalho", "Controle de disponibilidade", "F10_controle_q.png",
                      [("Q 0,53 a 0,72", "AUROC do controle, que só vê o que foi extraído.", GRAY),
@@ -405,6 +382,30 @@ def build():
                      "F14 • Emenda 2 • AUROC por fold e braço",
                      "O padrão por gerador é consistente com dependência de codificação (Emenda 3), mas não é prova.")
 
+    # 22b ----------------------------------------------------- ensemble final
+    s = figure_slide("Ensemble final: sobe o Ridge, não passa o boosting", "Modelo final", "F20_ensemble_final.png",
+                     [("0,92 e 0,89", "AUROC médio do ensemble nas abertas e nos comerciais. Ridge: 0,85 e 0,77.", PURPLE),
+                      ("Boosting 0,94", "Melhor membro nas abertas. Comerciais: 0,87 (ensemble 0,89).", MAGENTA),
+                      ("Cai nos Wan", "Wan 2.2: 0,79. Wan 2.6: 0,72. Em p = 0,5, quase nenhum falso é detectado.", TEAL)],
+                     "F20 • Emenda 4 • braço combinado • Platt ajustado só no treino de cada fold • sem IC",
+                     "O ensemble é a média das probabilidades calibradas de Ridge, Random Forest e boosting. É pós-hoc: o Ridge segue como resultado principal. "
+                     "O ensemble herda a dependência de codificação (FPS) vista na Emenda 3.",
+                     pair=("Ridge sozinho (principal)", "Ensemble de 3 modelos (pós-hoc)"), fig_w=8.15)
+
+    # 22c ----------------------------------------------------- modelo servido
+    s = new("O modelo servido: demonstração ao vivo", "Modelo final", "Ensemble df26_ensemble_v1 • treinado em reais + Hunyuan, LTX e Wan 2.2 • sem limiar operacional validado",
+            notes="Galeria pré-computada da página de demonstração. Os quatro comerciais nunca entraram no treino. Kling e Wan 2.6 são erros reais do modelo: "
+                  "mostram que o escore não é uma garantia de autenticidade. Um vídeo novo leva cerca de 1 minuto para extrair os sinais.")
+    duel(s, "Treino: reais + 3 geradores abertos", "Teste: comerciais nunca vistos", y=1.62)
+    table(s, ["Exemplo", "Escore de falso", "Resultado"],
+          [["Real (2 vídeos, vistos)", "0,04 e 0,001", "Certo: real"],
+           ["Hunyuan e Wan 2.2 (vistos)", "0,94", "Certo: falso"],
+           ["Veo 3.1 (não visto)", "0,98", "Certo: falso"],
+           ["Grok Imagine (não visto)", "0,78", "Certo: falso"],
+           ["Kling 3.0 (não visto)", "0,38", "Erra: chama de real"],
+           ["Wan 2.6 (não visto)", "0,03", "Erra: chama de real"]],
+          [5.0, 3.3, 3.8], y=2.35, row_h=.56, size=16, bold_first=True)
+
     # 23 ------------------------------------------------------- placar
     s = new("Placar dos duelos", "Síntese",
             notes="Cada linha é um duelo. O Ridge é o resultado principal; o boosting é pós-hoc e descritivo.")
@@ -414,18 +415,19 @@ def build():
            ["Abertas × comerciais (X)", "0,843 × 0,696", "Heterogêneo: Grok e Kling perto do acaso"],
            ["Ridge × boosting (Δ abertas)", "+0,008 × +0,077", "Boosting separa; pós-hoc"],
            ["Braços × controle Q", "0,84 a 0,85 × 0,58", "Q mais baixo, mas não nulo"],
-           ["Braços × metadados do arquivo", "0,85 × 1,000 (abertas)", "Atalho de codificação disponível"]],
-          [3.9, 4.0, 4.2], y=1.75, row_h=.72, size=17, bold_first=True)
+           ["Braços × metadados do arquivo", "0,85 × 1,000 (abertas)", "Atalho de codificação disponível"],
+           ["Ridge × ensemble (abertas; comerc.)", "0,85; 0,77 × 0,92; 0,89", "Sobe, mas cai nos Wan"]],
+          [4.1, 3.9, 4.1], y=1.7, row_h=.6, size=16, bold_first=True)
 
     # 24 ------------------------------------------------------- conclusão
     s = new("Conclusões", "Síntese",
-            notes="Resposta à pergunta principal: em parte. O ensemble (fusão por especialistas) não foi avaliado no teste; o que foi avaliado é um Ridge sobre colunas concatenadas.")
-    bullets(s, ["Sinais explícitos separam famílias abertas não vistas: AUROC 0,81 a 0,86.",
+            notes="Resposta à pergunta principal: em parte. O ensemble de classificadores (Emenda 4) é pós-hoc; a fusão regional por especialistas não foi avaliada no teste.")
+    bullets(s, ["Sinais explícitos separam famílias abertas não vistas: AUROC 0,81 a 0,86 (Ridge).",
                 "O ganho dos derivados temporais com o Ridge é inconclusivo (+0,008).",
-                "Nos comerciais, a generalização é heterogênea. Kling e Grok ficam perto do acaso.",
+                "Nos comerciais, o Ridge generaliza de forma heterogênea; Kling e Grok ficam perto do acaso.",
+                "O ensemble final chega a 0,92 (abertas) e 0,89 (comerciais), mas cai nos Wan.",
                 "Metadados do arquivo sozinhos separam as abertas (AUROC 1,000): atalho do dataset.",
-                "O limiar do treino não transfere entre geradores, e calibrar não resolve.",
-                "Não é detector operacional, e não há evidência de violação física."], y=1.8, step=.8, size=20)
+                "O limiar não transfere e calibrar não resolve. Não é detector operacional."], y=1.75, step=.78, size=19)
 
     # 25 ------------------------------------------------------- limitações
     s = new("Limitações", "Limites",
@@ -434,7 +436,8 @@ def build():
                 "Mesmos 57 reais em todos os folds: o IC é otimista.",
                 "Só pessoas falando; sem testes de perturbação.",
                 "Calibração não corrige o limiar entre geradores.",
-                "Controle de codificação só com metadados; falta recodificar os vídeos."], y=1.85, step=.88, size=21)
+                "Controle de codificação só com metadados; falta recodificar os vídeos.",
+                "Modelo servido treinado em 3 geradores abertos: é demonstração, não validação."], y=1.8, step=.78, size=20)
 
     # 26 ------------------------------------------------------- próximos passos
     s = new("Próximos passos: incluir detectores comerciais", "Próximos passos",
@@ -449,14 +452,14 @@ def build():
     # 27 ---------------------------------------------------- melhorar
     s = new("Próximos passos: como melhorar o método", "Próximos passos",
             notes="Prioridade: a recodificação controlada, porque decide se o desempenho vem do sinal do gerador ou do formato do arquivo. "
-                  "O pipeline servível é viável, mas um teste ao vivo seria demonstração, não validação.")
+                  "O modelo servido já existe (ensemble salvo e servido); falta validar limiar e robustez.")
     table(s, ["Frente", "O que fazer"],
           [["Recodificação controlada", "Mesma duração, FPS e taxa de bits para todos; reextrair e reavaliar"],
            ["Robustez", "Perturbações: recompressão, redimensionamento, ruído"],
            ["Calibração por domínio", "Calibrar não bastou; testar adaptação ao gerador-alvo"],
            ["Mais geradores e domínios", "Treinar com comerciais; sair de pessoas falando"],
-           ["Fusão real", "Avaliar o ensemble por especialistas no teste reservado"],
-           ["Pipeline e modelo servível", "Treino em yaml a partir do Gold, modelo salvo e demo ao vivo"]],
+           ["Fusão regional por especialistas", "Avaliar no teste reservado (o ensemble atual é de classificadores)"],
+           ["Limiar por domínio", "O modelo servido usa p = 0,5 sem validação; definir e validar um limiar"]],
           [3.9, 8.2], y=1.8, row_h=.74, size=17, bold_first=True)
 
     # 28 ------------------------------------------------------- fechamento

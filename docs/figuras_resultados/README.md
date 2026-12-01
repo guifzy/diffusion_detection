@@ -81,6 +81,13 @@ Cada item abaixo traz **o que mostra, como ler e o limite**, para servir de base
 - **Limite:** Não são 7 testes independentes: os reais reservados se repetem.
 - **Arquivos:** `figuras/F2_protocolo.pdf`, `figuras/F2_protocolo.png`
 
+## F20. Ensemble final × membros: AUROC por fold (Emenda 4, pós-hoc)
+
+- **O que mostra:** AUROC do ensemble (média das probabilidades calibradas de Ridge, Random Forest e boosting) e de cada membro, braço combinado, nos 7 folds.
+- **Como ler:** Compare as barras do mesmo fold. O ensemble só ajuda se ficar acima do melhor membro; ficar entre os membros indica apenas média.
+- **Limite:** Pós-hoc, descritivo, sem IC. O ensemble herda a dependência de codificação (Emenda 3): cai nos folds de 16 e 30 fps (Wan 2.2 e Wan 2.6).
+- **Arquivos:** `figuras/F20_ensemble_final.pdf`, `figuras/F20_ensemble_final.png`
+
 ## F3. Regiões do MediaPipe em um quadro (exemplo)
 
 - **O que mostra:** Sobreposição das regiões em um quadro (`visualize_regions.py`).
@@ -171,6 +178,12 @@ Cada item abaixo traz **o que mostra, como ler e o limite**, para servir de base
 - **O que mostra:** Tabela (CSV, Markdown e LaTeX).
 - **Como ler:** Platt mantém a AUROC; a isotônica pode criar empates. TPR/TNR no corte fixo p = 0,5.
 - **Arquivos:** `tabelas/T16_calibracao.csv`, `tabelas/T16_calibracao.md`, `tabelas/T16_calibracao.tex`
+
+## T17_ensemble_final. Ensemble final e membros nos 7 folds (braço combinado; pós-hoc)
+
+- **O que mostra:** Tabela (CSV, Markdown e LaTeX).
+- **Como ler:** Cada membro é calibrado por Platt no OOF do treino do fold; o ensemble é a média das probabilidades. Médias simples dos folds.
+- **Arquivos:** `tabelas/T17_ensemble_final.csv`, `tabelas/T17_ensemble_final.md`, `tabelas/T17_ensemble_final.tex`
 
 ## T1_composicao. Composição por fold: vídeos por partição e classe
 

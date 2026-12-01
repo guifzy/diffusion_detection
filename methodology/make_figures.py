@@ -1055,6 +1055,57 @@ def enc_tables(enc, sens, out):
                'Platt mantém a AUROC; a isotônica pode criar empates. TPR/TNR no corte fixo p = 0,5.')
 
 
+# ------------------------------------------------------------------ Emenda 4: ensemble final
+
+register('F20', 'Ensemble final × membros: AUROC por fold (Emenda 4, pós-hoc)',
+         'AUROC do ensemble (média das probabilidades calibradas de Ridge, Random Forest e boosting) e de cada membro, braço combinado, nos 7 folds.',
+         'Compare as barras do mesmo fold. O ensemble só ajuda se ficar acima do melhor membro; ficar entre os membros indica apenas média.',
+         'Pós-hoc, descritivo, sem IC. O ensemble herda a dependência de codificação (Emenda 3): cai nos folds de 16 e 30 fps (Wan 2.2 e Wan 2.6).')
+
+ENS_ORDER = ('ridge', 'random_forest', 'hist_boosting', 'ensemble')
+ENS_NAME = {'ridge': 'Ridge', 'random_forest': 'Random Forest', 'hist_boosting': 'Boosting', 'ensemble': 'Ensemble final'}
+ENS_COLOR = {'ridge': '#222222', 'random_forest': '#009E73', 'hist_boosting': '#D55E00', 'ensemble': '#B42087'}
+
+
+def _ens(release):
+    path = Path(release) / 'final_model_eval/metrics.csv'
+    return pd.read_csv(path) if path.exists() else None
+
+
+def fig_ensemble(ens, out):
+    fig, ax = plt.subplots(figsize=(11.5, 5.0))
+    width = .2
+    for k, model in enumerate(ENS_ORDER):
+        vals = [ens[(ens.family == f) & (ens.model == model)].auroc.iloc[0] for f in FOLDS]
+        ax.bar([j + (k - 1.5) * width for j in range(len(FOLDS))], vals, width, color=ENS_COLOR[model], label=ENS_NAME[model])
+    ax.axhline(.5, color='#777777', ls='--', lw=1)
+    ax.axvline(2.5, color='#BBBBBB', lw=1)
+    ax.set_xticks(range(len(FOLDS)), [NAME[f] for f in FOLDS])
+    ax.set_ylabel('AUROC')
+    ax.set_ylim(.4, 1.02)
+    ax.legend(frameon=False, ncol=4, fontsize=10, loc='upper center', bbox_to_anchor=(.5, -.1))
+    ax.text(1, 1.005, 'famílias abertas', ha='center', fontsize=9, color='#555555')
+    ax.text(4.5, 1.005, 'comerciais', ha='center', fontsize=9, color='#555555')
+    fig.tight_layout()
+    save_fig(fig, 'F20_ensemble_final', out)
+
+
+def ens_table(ens, out):
+    rows = []
+    for fam in FOLDS:
+        for model in ENS_ORDER:
+            r = ens[(ens.family == fam) & (ens.model == model)].iloc[0]
+            rows.append([NAME[fam], ENS_NAME[model], f3(r.auroc), f3(r.tpr_at_0_5), f3(r.tnr_at_0_5), f3(r.brier), int(r.n_real), int(r.n_fake)])
+    for group, fams in (('Média abertas', FAMILIES), ('Média comerciais', COMMERCIAL)):
+        for model in ENS_ORDER:
+            part = ens[ens.family.isin(fams) & (ens.model == model)]
+            rows.append([group, ENS_NAME[model], f3(part.auroc.mean()), f3(part.tpr_at_0_5.mean()), f3(part.tnr_at_0_5.mean()),
+                         f3(part.brier.mean()), '', ''])
+    save_table(pd.DataFrame(rows, columns=['Fold', 'Modelo', 'AUROC', 'TPR (p ≥ 0,5)', 'TNR (p < 0,5)', 'Brier', 'Reais', 'Falsos']),
+               'T17_ensemble_final', 'Ensemble final e membros nos 7 folds (braço combinado; pós-hoc)', out,
+               'Cada membro é calibrado por Platt no OOF do treino do fold; o ensemble é a média das probabilidades. Médias simples dos folds.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--release', type=Path)
@@ -1119,6 +1170,12 @@ def main():
             fig_reliability(enc, out)
         if want('tables'):
             enc_tables(enc, sens, out)
+    ens = _ens(release)
+    if ens is not None:
+        if want('F20'):
+            fig_ensemble(ens, out)
+        if want('tables'):
+            ens_table(ens, out)
     copy_existing(out)
     generated = [p for p in out.rglob('*') if p.is_file() and p.name not in ('README.md', 'manifest.json')]
     write_readme(out, generated)
