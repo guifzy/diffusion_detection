@@ -289,7 +289,7 @@ Materializacao neutra da candidata (commit de liberacao `595b587`, marcador
   neutra com 11.845 linhas (video x regiao x track) e 2.067 videos.
 - **Revisao de cobertura.** Nao ha bloqueio para a pontuacao. Quatro videos sem
   rosto, todos da origem reservada `Official_Statement/DdlTvyQl5ws_62_1` (um
-  real, Hunyuan i2v e t2v, Wan 2.2 i2v), sao abstencoes mantidas no denominador;
+  real, Hunyuan i2v e t2v, Wan 2.2 i2v); na pontuacao todos foram pontuados com as demais regioes (0 abstencoes);
   o fundo existe em todos os videos. 2.997 das 3.045 colunas (espacial
   1.405/1.425, temporal 1.592/1.620) passam o criterio de 60% finitas na
   populacao de treino de cada uma das 7 familias. Fracao finita mediana por
@@ -297,3 +297,12 @@ Materializacao neutra da candidata (commit de liberacao `595b587`, marcador
 - **Escopo.** Nenhuma pontuacao foi executada; `results/`, o endpoint e a
   reserva permanecem intocados. Consolidacao de toda a documentacao em
   `docs/consolidado_projeto.md`.
+
+## Registro de 01/12/2026 (tarde): pontuacao
+
+`final_candidate score` foi executado uma vez, sob a liberacao `ba49340` (emenda 1
+registrada antes). 0 falhas e 0 abstencoes; 57 reais por fold. Endpoint primario:
+media de delta AUROC (combined - spatial) nas tres familias abertas = +0,008, IC 95%
+[-0,043; +0,055], inconclusivo. Metricas secundarias (emenda 1) calculadas por
+`methodology/secondary_metrics.py`. Resultados em `docs/consolidado_projeto.md` 11.7.
+O diretorio da liberacao (`ba4934...`) e um link para o da materializacao (`595b587...`).

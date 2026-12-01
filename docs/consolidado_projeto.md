@@ -33,9 +33,10 @@ Convenções de status usadas ao longo do texto:
 |---|---|
 | Método candidato revisado e **congelado** (commit `595b587`, marcador `methodology/final_release.json`) | **[CONFIRMADO]** com exceção de backup documentada (cópias no mesmo host) |
 | Materialização Silver/Gold neutra dos **2.067 vídeos** planejados | **[CONFIRMADO]** concluída 04:15 de 01/12; 0 falhas |
-| Revisão de cobertura pós-extração | **[CONFIRMADO]** sem bloqueio; 4 vídeos de 1 origem sem rosto (abstenção) |
+| Revisão de cobertura pós-extração | **[CONFIRMADO]** sem bloqueio; 4 vídeos de 1 origem sem rosto, **todos pontuados** (sem abstenções) |
 | Emenda 1 (métricas secundárias e regra de limiar) + script `methodology/secondary_metrics.py` | **[CONFIRMADO]** aprovada em 01/12/2026 e registrada em nova liberação (6.6) |
-| Pontuação do benchmark (`score`), resultados finais | **[PLANEJADO]** decisão separada, imutável após publicar |
+| Pontuação do benchmark (`score`) | **[CONFIRMADO]** executada em 01/12/2026; `results/` imutável; 0 falhas, 0 abstenções (seção 11.7) |
+| Métricas secundárias (`secondary_metrics`) | **[CONFIRMADO]** executadas após o `score`; descritivas (seção 11.7) |
 | Revisão humana de regiões | **[PARCIAL]** 150/186 frames; sem suporte para perfil |
 | Edição do artigo (.tex/PDF) | **[BLOQUEADO]** exige plano aprovado pelo autor |
 
@@ -483,9 +484,45 @@ O fundo pareado também ganha ≈ 0,043–0,049: **o ganho não pode ser atribu�
 | Falso aberto | sim | 99,1% | 100% | 342 |
 | Comercial | sim | 100% | 100% | 170 |
 
-Por família de falso: Hunyuan 99,6%, Wan 2.2 99,8%, demais 100%. **Quatro vídeos sem rosto, todos da mesma origem reservada `Official_Statement/DdlTvyQl5ws_62_1`** (1 real, Hunyuan i2v e t2v, Wan 2.2 i2v): entram como **abstenção** no denominador; perde-se um par real/falso em duas famílias retidas. Nenhum vídeo totalmente vazio (o fundo sempre existe). Trilhas de rosto por vídeo: 85% com 1; restante 2–4. Todos os vídeos têm 20 frames amostrados, exceto trilhas curtas pontuais.
+Por família de falso: Hunyuan 99,6%, Wan 2.2 99,8%, demais 100%. **Quatro vídeos sem rosto, todos da mesma origem reservada `Official_Statement/DdlTvyQl5ws_62_1`** (1 real, Hunyuan i2v e t2v, Wan 2.2 i2v): **foram pontuados** nos dois braços com as demais regiões (fundo e corpo), então não houve abstenção; a ausência do rosto fica registrada como limitação. Nenhum vídeo totalmente vazio (o fundo sempre existe). Trilhas de rosto por vídeo: 85% com 1; restante 2–4. Todos os vídeos têm 20 frames amostrados, exceto trilhas curtas pontuais.
 
 **Suporte de descritores (população de treino por fold):** **2.997/3.045** colunas retidas (≥ 60% finitas) em **todas as 7 famílias**: espacial 1.405/1.425, temporal 1.592/1.620 (mesmo conjunto nos 7 folds). Fração finita por vídeo mediana ≈ 0,98 nos dois braços e nos dois lados do corte. ~14% das **linhas de trilha** têm < 60% de descritores finitos (trilhas curtas, p. ex. rostos secundários); o agregado por vídeo usa a mediana entre trilhas e absorve isso. Vídeos com uma região < 0,6 finito no braço combinado: 5–8 (contra 4 sem nenhum valor). Desequilíbrio entre classes pequeno: fração finita média no treino do fold Wan 2.2 = 0,976 (real) vs 0,980 (falso); olhos 0,979 vs 0,991; boca 0,979 vs 0,988. Sem sinais de atalho forte por disponibilidade nesta etapa, mas **Q deve ser reportado** como controle.
+
+### 11.7. Resultados do benchmark reservado (01/12/2026) [CONFIRMADO, escopo: clipe e família geradora]
+
+Execução única de `final_candidate score` (liberação com a emenda 1) e de `methodology/secondary_metrics.py`. Planejados = pontuados em todos os folds (57 reais + 114 falsos abertos, 57 + 42/43 falsos comerciais), 0 falhas, 0 abstenções.
+
+**Endpoint primário (famílias abertas, ΔAUROC = combined − spatial):**
+
+| Família retida | AUROC spatial | AUROC combined | Δ |
+|---|---:|---:|---:|
+| HunyuanVideo 1.5 | 0,810 | 0,843 | +0,033 |
+| LTX 2.3 | 0,861 | 0,871 | +0,009 |
+| Wan 2.2 | 0,857 | 0,839 | −0,018 |
+| **Média (primário)** | 0,843 | 0,851 | **+0,008 (IC 95% −0,043 a +0,055)** |
+
+O IC contém zero: o contraste primário é **inconclusivo**. Os derivados temporais não mostraram ganho demonstrável sobre os espaciais em clipes reservados com a família avaliada fora do treino. O ganho de +0,043 a +0,060 da validação interna (11.2) **não se reproduziu** no teste externo. Isso deve ser dito no artigo como resultado, não como falha do método.
+
+**Métricas secundárias (descritivas; limiar T-Youden do treino; macro das famílias):**
+
+| Grupo | Braço | AUROC | AP | EER | pAUC (FPR ≤ 0,1) | TPR | TNR | Bal. acc. | MCC | F1 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Abertas | spatial | 0,843 | 0,915 | 0,231 | 0,694 | 0,626 | 0,871 | 0,749 | 0,471 | 0,740 |
+| Abertas | combined | 0,851 | 0,897 | 0,205 | 0,622 | 0,605 | 0,842 | 0,724 | 0,427 | 0,714 |
+| Abertas | Q (controle) | 0,581 | 0,712 | 0,421 | 0,509 | 0,693 | 0,439 | 0,566 | 0,132 | 0,701 |
+| Comerciais | spatial | 0,696 | 0,667 | 0,337 | 0,608 | 0,417 | 0,860 | 0,638 | 0,295 | 0,491 |
+| Comerciais | combined | 0,769 | 0,677 | 0,300 | 0,573 | 0,465 | 0,860 | 0,662 | 0,347 | 0,541 |
+| Comerciais | Q (controle) | 0,641 | 0,552 | 0,360 | 0,520 | 0,723 | 0,439 | 0,581 | 0,168 | 0,582 |
+
+**Comerciais por gerador (AUROC spatial → combined):** Grok Imagine 0,584 → 0,685; Kling 3.0 0,511 → 0,751; Veo 3.1 0,857 → 0,871; Wan 2.6 0,832 → 0,771 (o Wan 2.6 é o mais próximo das abertas, Wan 2.2). Descritivo: Δ AUROC combined − spatial nos comerciais = +0,073 (IC 95% +0,001 a +0,144), **analise exploratória**, sem correção de multiplicidade, e fora do endpoint primário.
+
+**Leituras e cuidados:**
+- **Deslocamento de limiar.** Com o limiar do treino das abertas, o TNR nos comerciais é 0,860 (os reais são os mesmos 57), mas o TPR cai a 0,417 (spatial) e 0,465 (combined); Grok e Kling ficam perto de 0,23–0,31. A AUROC sozinha esconde isso (EER e TPR@FPR 5% confirmam: macro 0,241 spatial e 0,176 combined nos comerciais).
+- **Baixa resolução em FPR baixo.** O TPR@FPR 5% do combined é menor que o do spatial nas abertas (0,243 contra 0,406), com pAUC 0,622 contra 0,694; os ICs são largos (57 reais).
+- **Controle Q (só disponibilidade).** AUROC 0,53–0,64 nas abertas e até 0,72 em Veo 3.1: há sinal de disponibilidade/qualidade de extração, pequeno mas não nulo, e deve ser reportado como possível atalho. Os braços spatial e combined superam o Q em todos os folds abertos.
+- **Reais comuns.** Os 57 reais são os mesmos em todos os folds, então as métricas por fold não são independentes entre si.
+- **Calibração** (Brier, ECE) não foi calculada (escores do Ridge não são probabilidades).
+- Artefatos: `data/df26/release_candidate/<release>/results/` (`predictions.csv`, `open_endpoint.json`) e `.../secondary_metrics/` (`metrics.csv`, `arm_deltas.csv`, `confusion.csv`, `thresholds.csv`, `provenance.json`). O diretório `ba4934…` é um link para `595b587…` onde a materialização foi feita.
 
 ---
 
@@ -573,7 +610,7 @@ Teste com ambas as classes sem sobreposição indevida; cobertura regional docum
 ## 14. Pendências e próximos passos
 
 1. **Decidir a pontuação** (`final_candidate score`): treina os dois braços por família com linhas bem extraídas, publica `results/` (previsões + `open_endpoint.json`) de forma imutável; a mesma versão recusa repetir. A revisão de cobertura (11.6) e a execução em fatias já estão registradas em `congelamento_metodo.md`, e a emenda 1 está registrada na nova liberação. Em seguida, rodar `methodology/secondary_metrics.py` (seção 5.5).
-2. Reportar por braço/classe/família: planejados, falhas (0), abstenções (≥ 4 vídeos de 1 origem reservada), pontuados, suporte comum.
+2. Reportar por braço/classe/família: planejados, falhas (0), abstenções (0), pontuados (todos os 7 folds, 57 reais por fold), suporte comum.
 3. Controles pós-pontuação (predefinidos, secundários): Q (disponibilidade, já coberto pela emenda 1), movimento/duração/FPS, recompressão/resize, real-vs-real, baseline de metadados, embaralhamento temporal.
 4. Resultados comerciais por gerador (Grok, Kling, Veo, Wan 2.6) como análise separada; Wan 2.6 pode compartilhar arquitetura com Wan 2.2 (não é OOD puro).
 5. Completar/estender a revisão humana (perfil, olhos/boca, dupla anotação de subconjunto) ou restringir a conclusão ao escopo registrado.
