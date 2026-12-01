@@ -1,0 +1,15 @@
+# Estagio de treino do modelo final. Roda depois de bronze -> silver -> gold (pipeline principal)
+# e da materializacao do release (final_candidate materialize), que produz o Gold usado aqui.
+stages:
+  train_final_ensemble:
+    wdir: ../..
+    cmd: .venv-sensitivity/bin/python -m methodology.final_model train
+    deps:
+      - methodology/final_model.py
+      - methodology/final_model.yaml
+      - methodology/protocol.json
+      - methodology/final_release.json
+      - docs/inventario_sinais_atual.csv
+    outs:
+      - data/models/final_ensemble_v1:
+          cache: true

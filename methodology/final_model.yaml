@@ -1,0 +1,11 @@
+# Configuracao do modelo final (Emenda 4). Hiperparametros, pre-processamento, semente e
+# dobras internas vem de methodology/protocol.json; aqui ficam so as escolhas do modelo servivel.
+model_id: df26_ensemble_v1
+arm: combined                 # 3.045 colunas: 285 espaciais + 324 temporais x 3 tipos de regiao
+members: [ridge, random_forest, hist_boosting]
+combine: mean_platt_probability   # media das probabilidades calibradas (Platt ajustado nos escores OOF do treino)
+decision_threshold: 0.5           # so para demonstracao; nao ha limiar operacional validado
+training:
+  include_commercial: false       # comerciais sao so avaliacao (protocolo)
+  exclude_reserved_origins: false # modelo final pode usar todas as origens; a avaliacao honesta e a da Emenda 4 (7 folds)
+output_dir: data/models/final_ensemble_v1
