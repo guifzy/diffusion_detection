@@ -33,11 +33,14 @@ MODEL, DEMO, RUNTIME = None, {}, {}
 class Handler(BaseHTTPRequestHandler):
     def _send(self, code, body, kind='application/json'):
         data = body if isinstance(body, bytes) else json.dumps(body, default=str).encode()
-        self.send_response(code)
-        self.send_header('Content-Type', kind)
-        self.send_header('Content-Length', str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.send_response(code)
+            self.send_header('Content-Type', kind)
+            self.send_header('Content-Length', str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # o navegador fechou a conexao (recarregou ou saiu da pagina); o resultado ja esta no cache
 
     def do_GET(self):
         if self.path in ('/', '/index.html'):
