@@ -51,3 +51,4 @@ docs/apresentacao_parcial/
 # Private reviewer exports: preserved in the local research archive, not Git.
 /anotacoes_regioes.json
 /anotacoes_perfil_v1.json
+.venv-sensitivity/

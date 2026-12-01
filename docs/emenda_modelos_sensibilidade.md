@@ -1,6 +1,6 @@
 # Emenda 2 (proposta): sensibilidade ao classificador
 
-**Status: PROPOSTA, aguardando aprovação do autor.** Nada aqui foi executado. Esta emenda é **pós-hoc**: os reservados e os comerciais já foram abertos em 01/12/2026 com o Ridge. Não altera `methodology/protocol.json`, o endpoint primário, os braços, a janela, as partições nem o estimador primário (Ridge, λ=1). Emenda anterior: `docs/emenda_metricas_limiar.md`.
+**Status: APROVADA pelo autor em 01/12/2026** (seção 7), antes da execução. Esta emenda é **pós-hoc**: os reservados e os comerciais já foram abertos em 01/12/2026 com o Ridge. Não altera `methodology/protocol.json`, o endpoint primário, os braços, a janela, as partições nem o estimador primário (Ridge, λ=1). Emenda anterior: `docs/emenda_metricas_limiar.md`.
 
 ## 1. Pergunta e por que existe
 
@@ -36,6 +36,10 @@ Ridge (referência) é recalculado como controle e deve reproduzir `predictions.
 
 ## 5. Implementação e restrições
 
+- **Seleção e limiar na mesma OOF.** Para cada fold × braço × modelo, as configurações da grade são avaliadas por AUROC nos escores OOF das 3 dobras internas por origem; a configuração vencedora fornece os escores OOF usados também para o limiar (T-Youden/T-FPR5). Isso é fiel à Emenda 1 (limiar só com treino), mas o OOF do vencedor é levemente otimista por ter sido usado na seleção; declarar no artigo.
+- **Imputação.** O `RobustPreprocessor` do método já imputa a mediana do treino e escala por IQR; os modelos recebem essa matriz. Nenhum indicador de ausência é acrescentado.
+- **Proteção contra alteração.** Em vez do marcador de liberação (que não é alterado), o script recusa rodar se esta emenda ou o próprio script tiverem alterações não commitadas e grava o HEAD e os SHA-256 no `provenance.json`.
+- Ambiente: `.venv-sensitivity` (lock do método + scikit-learn 1.8.0), ignorado pelo git.
 - Script **fora de `src/`**, em `methodology/model_sensitivity.py`, com testes em `tests/research/`. Escreve em diretório novo, `model_sensitivity/`, ao lado de `secondary_metrics/`, sem tocar `results/`.
 - scikit-learn **não** faz parte do lock do método; usar ambiente separado e registrar versões em `provenance.json`. O script verifica o hash desta emenda e o seu próprio, como na Emenda 1.
 - Não editar `src/`: invalida chaves de cache e checkpoints (~9 h).
@@ -53,6 +57,6 @@ Ridge (referência) é recalculado como controle e deve reproduzir `predictions.
 
 | Item | Decisão |
 |---|---|
-| Lista de modelos e grades (seção 2) | pendente |
-| Rótulo pós-hoc e Ridge como resultado principal | pendente |
-| Via de registro (commit antes da execução, sem nova liberação) | pendente |
+| Lista de modelos e grades (seção 2) | aprovado, 01/12/2026 |
+| Rótulo pós-hoc e Ridge como resultado principal | aprovado, 01/12/2026 |
+| Via de registro (commit antes da execução, sem nova liberação) | aprovado, 01/12/2026 |
