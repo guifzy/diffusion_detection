@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detector DF26 · demonstração</title>
+<style>
+:root{--bg:#faf8fc;--card:#fff;--ink:#241833;--mut:#6d6280;--line:#e4dcee;--p:#3b1556;--m:#b01e8c;--ok:#1f7a5a;--bad:#b3261e;--warn:#9a6700}
+@media (prefers-color-scheme:dark){:root{--bg:#171020;--card:#211830;--ink:#f1ecf7;--mut:#a99bbd;--line:#352a47;--p:#d9b8f0;--m:#ee6fc6;--ok:#4fd1a1;--bad:#ff8a80;--warn:#e3b341}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Arial,sans-serif}
+main{max-width:920px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:1.5rem;margin:0 0 4px;color:var(--p)}.sub{color:var(--mut);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+#drop{border:2px dashed var(--line);border-radius:12px;padding:28px;text-align:center;cursor:pointer;color:var(--mut)}
+#drop.over{border-color:var(--m)}button{background:var(--p);color:var(--card);border:0;border-radius:8px;padding:10px 16px;font:inherit;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}video{width:100%;max-height:300px;border-radius:8px;background:#000;margin-top:12px}
+.verdict{font-size:2rem;font-weight:700;margin:4px 0}.Fake{color:var(--bad)}.Real{color:var(--ok)}.abstain{color:var(--warn)}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--m)}
+.row{display:grid;grid-template-columns:130px 1fr 56px;gap:10px;align-items:center;margin:8px 0;font-size:.95rem}
+.warn{border-left:4px solid var(--warn);padding:6px 12px;margin:8px 0;color:var(--ink);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{border:1px solid var(--line);border-radius:20px;padding:6px 12px;cursor:pointer;background:var(--card);color:var(--ink);font-size:.9rem}
+small,.mut{color:var(--mut)}#status{margin-top:10px;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>Detecção de vídeo gerado por IA</h1>
+<p class="sub">Ensemble de sinais forenses explícitos (Ridge + Random Forest + boosting). Demonstração: não é um detector operacional.</p>
+
+<div class="card">
+  <div id="drop">Arraste um vídeo aqui ou clique para escolher (MP4, até 200 MB)</div>
+  <input id="file" type="file" accept="video/*" hidden>
+  <video id="preview" controls hidden></video>
+  <p><button id="go" disabled>Analisar</button> <span id="status"></span></p>
+</div>
+
+<div class="card" id="gallery-card" hidden>
+  <strong>Exemplos pré-computados</strong> <small>(sem reprocessar; resultado real do modelo sobre vídeos do DF26)</small>
+  <div class="chips" id="gallery" style="margin-top:10px"></div>
+</div>
+
+<div class="card" id="result" hidden>
+  <div class="mut" id="source"></div>
+  <div class="verdict" id="verdict"></div>
+  <div class="row"><span>Ensemble</span><div class="bar"><i id="b-ens"></i></div><b id="p-ens"></b></div>
+  <div id="members"></div>
+  <div id="enc" class="mut"></div>
+  <div id="warnings"></div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);let file=null;
+const pct=v=>v==null?'–':(100*v).toFixed(1)+'%';
+const names={ridge:'Ridge',random_forest:'Random Forest',hist_boosting:'Boosting'};
+function show(r,source){
+  $('result').hidden=false;
+  $('source').textContent=source;
+  const label=r.label==='Fake'?'Provável vídeo sintético':r.label==='Real'?'Provável vídeo real':'Sem decisão';
+  $('verdict').className='verdict '+r.label;$('verdict').textContent=label;
+  $('b-ens').style.width=pct(r.ensemble_probability_fake);$('p-ens').textContent=pct(r.ensemble_probability_fake);
+  $('members').innerHTML=Object.entries(r.members).map(([k,v])=>`<div class="row"><span>${names[k]||k}</span><div class="bar"><i style="width:${pct(v)}"></i></div><span>${pct(v)}</span></div>`).join('');
+  const e=r.encoding;
+  $('enc').textContent=e?`Arquivo: ${e.fps} fps · ${e.duration_s} s · ${e.bits_per_pixel} bits/pixel`:'';
+  let w=(r.warnings||[]).map(t=>`<div class="warn">${t}</div>`);
+  if(e&&e.matches_open_generator_encoding)w.unshift('<div class="warn"><b>Atenção:</b> este arquivo tem a codificação típica dos geradores abertos do treino (duração e taxa de bits). O modelo pode estar usando o formato do arquivo, não o conteúdo.</div>');
+  $('warnings').innerHTML=w.join('');
+}
+function pick(f){file=f;$('preview').src=URL.createObjectURL(f);$('preview').hidden=false;$('go').disabled=false;$('status').textContent=f.name}
+$('drop').onclick=()=>$('file').click();
+$('file').onchange=e=>e.target.files[0]&&pick(e.target.files[0]);
+['dragover','dragenter'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.add('over')}));
+['dragleave','drop'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.remove('over')}));
+$('drop').addEventListener('drop',e=>e.dataTransfer.files[0]&&pick(e.dataTransfer.files[0]));
+$('go').onclick=async()=>{
+  $('go').disabled=true;const t0=Date.now();
+  const tick=setInterval(()=>$('status').textContent=`Extraindo sinais… ${Math.round((Date.now()-t0)/1000)} s (cerca de 1 min por vídeo)`,500);
+  try{
+    const res=await fetch('/predict',{method:'POST',headers:{'Content-Type':'video/mp4'},body:file});
+    const r=await res.json();
+    if(!res.ok){$('status').textContent=`Vídeo recusado: ${r.detail||r.error}`;return}
+    show(r,r.cached?'Resultado em cache (mesmo arquivo já analisado)':`Processado em ${r.elapsed_s} s`);$('status').textContent='';
+  }catch(err){$('status').textContent='Erro: '+err}
+  finally{clearInterval(tick);$('go').disabled=false}
+};
+fetch('/api/demo').then(r=>r.json()).then(items=>{
+  if(!items.length)return;$('gallery-card').hidden=false;
+  $('gallery').innerHTML=items.map((it,i)=>`<button class="chip" data-i="${i}">${it.demo.description}</button>`).join('');
+  document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const it=items[b.dataset.i];
+    show(it,`Exemplo pré-computado · verdade: ${it.demo.true_label==='Real'?'real':'sintético'} (${it.demo.family}) · ${it.demo.in_training?'visto no treino':'NÃO visto no treino'}`)})
+});
+</script>
+</body>
+</html>

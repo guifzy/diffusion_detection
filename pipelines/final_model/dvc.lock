@@ -1,0 +1,31 @@
+schema: '2.0'
+stages:
+  train_final_ensemble:
+    cmd: .venv-sensitivity/bin/python -m methodology.final_model train
+    deps:
+    - path: docs/inventario_sinais_atual.csv
+      hash: md5
+      md5: d0bc3a1e93ad0f342e2ba2dbbd39b3b8
+      size: 171679
+    - path: methodology/final_model.py
+      hash: md5
+      md5: 18a0bd13c4459fe18cd1a0cd563d3965
+      size: 14947
+    - path: methodology/final_model.yaml
+      hash: md5
+      md5: f81ed720c540d3be75029fd116a3207a
+      size: 815
+    - path: methodology/final_release.json
+      hash: md5
+      md5: 92df5c54a64635c59982786164b7fd7a
+      size: 2259
+    - path: methodology/protocol.json
+      hash: md5
+      md5: 5f5a50fdcc04f5543fcdb546fe07baeb
+      size: 3891
+    outs:
+    - path: artifacts/final_ensemble_v1
+      hash: md5
+      md5: a88fe1b8c33686a15c79bc49e77e72a2.dir
+      size: 14546014
+      nfiles: 2

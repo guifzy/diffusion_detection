@@ -1,0 +1,6 @@
+# Ambiente do modelo servido (Python 3.12, Linux x86_64). Instalar DEPOIS do lock do metodo:
+#   python3.12 -m venv .venv-sensitivity && .venv-sensitivity/bin/pip install -r requirements-method.lock -r requirements-serving.txt
+# Tambem precisa de ffmpeg/ffprobe no sistema (apt install ffmpeg).
+scikit-learn==1.8.0   # a versao tem que ser a do treino: o joblib nao e portavel entre versoes
+joblib==1.6.0
+pytest

@@ -11,5 +11,5 @@ stages:
       - methodology/final_release.json
       - docs/inventario_sinais_atual.csv
     outs:
-      - data/models/final_ensemble_v1:
-          cache: true
+      - artifacts/final_ensemble_v1:
+          cache: false   # o artefato (14 MB) vai direto no git: nao depende de remote DVC

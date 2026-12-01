@@ -32,6 +32,8 @@ __pycache__/
 *.pyc
 .pytest_cache/
 models/
+!/models/
+!/models/*.task
 experimentos/grupo_a/__pycache__/experimentos_a.cpython-312.pyc
 
 .codex/

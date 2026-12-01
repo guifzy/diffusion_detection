@@ -1,0 +1,56 @@
+{
+  "model_id": "df26_ensemble_v1",
+  "arm": "combined",
+  "combine": "mean_platt_probability",
+  "members": {
+    "ridge": {
+      "config": {},
+      "oof_auroc": 0.9383632212705891
+    },
+    "random_forest": {
+      "config": {
+        "max_features": 0.3,
+        "min_samples_leaf": 1
+      },
+      "oof_auroc": 0.9867421921451687
+    },
+    "hist_boosting": {
+      "config": {
+        "learning_rate": 0.1,
+        "max_depth": 3
+      },
+      "oof_auroc": 0.9917711723242694
+    }
+  },
+  "ensemble_oof_auroc_internal": 0.9928060166210518,
+  "oof_note": "AUROC interno (dobras por origem, mesmas familias no treino e no teste); NAO mede generalizacao entre geradores. Para isso, ver a avaliacao da Emenda 4 (evaluate).",
+  "training": {
+    "videos": 1897,
+    "real": 271,
+    "fake": 1626,
+    "generators": [
+      "HunyuanVideo_1.5",
+      "LTX_2.3",
+      "Wan_2.2"
+    ],
+    "include_commercial": false,
+    "exclude_reserved_origins": false
+  },
+  "decision_threshold": 0.5,
+  "warnings": [
+    "Escore de demonstracao: sem limiar operacional validado (protocolo).",
+    "Emenda 3: metadados do arquivo (duracao, FPS) separam falsos abertos de reais; o modelo pode herdar esse atalho.",
+    "Nos geradores comerciais a generalizacao foi heterogenea (Grok e Kling perto do acaso)."
+  ],
+  "provenance": {
+    "git_head": "8fda7c26d24a147e9bc43723e9ff204496c58892",
+    "release": "ba4934054c01ce9df3739938526fa0f699dbc336",
+    "gold_sha256": "d6efceddee320c856ffdbf0f6c2ca409eed37a19d9ad7093f449f3515f7a93bd",
+    "protocol_sha256": "e8bb30fa817f40ea482523d41b4d5281243eec4b9e42b90ad9944fa14c5648f1",
+    "inventory_sha256": "bcbe2e38d298ff3dc8f2b3666d389166f0b50585f8588aaaad01d6b58055037b",
+    "config_sha256": "e57554393a32646cb92aaef3af47272209b71eb9045c594f00c966c42232250e",
+    "script_sha256": "d9d2ab877b53aa56d36c44a6a40cc4ec1b22d14eab8adc91dd780a638b6be155",
+    "seed": 26,
+    "folds": 3
+  }
+}

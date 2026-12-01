@@ -1,0 +1,226 @@
+{
+ "58b7d4b9384649bd83a6f4d6cbc0459e81ae83e0e6176cb570ad4b532ee8d78f": {
+  "ensemble_probability_fake": 0.04092789730684664,
+  "label": "Real",
+  "members": {
+   "ridge": 0.12278356570679395,
+   "random_forest": 4.269701819236362e-08,
+   "hist_boosting": 8.351672778370472e-08
+  },
+  "encoding": {
+   "fps": 25.0,
+   "duration_s": 5.0,
+   "bits_per_pixel": 0.1817,
+   "matches_open_generator_encoding": false
+  },
+  "warnings": [
+   "Escore de demonstracao: sem limiar operacional validado (protocolo).",
+   "Emenda 3: metadados do arquivo (duracao, FPS) separam falsos abertos de reais; o modelo pode herdar esse atalho.",
+   "Nos geradores comerciais a generalizacao foi heterogenea (Grok e Kling perto do acaso)."
+  ],
+  "elapsed_s": 79.5,
+  "demo": {
+   "true_label": "Real",
+   "family": "Real",
+   "video_id": "df26__real__Direct_to_Camera_Casual__-NMs56pQ9EE_52_3",
+   "in_training": true,
+   "description": "Real (visto no treino)"
+  }
+ },
+ "bd0a8fe4c449570db70268231871ec55990e227a37844dff03e9cf1d74daf3ed": {
+  "ensemble_probability_fake": 0.0014173032160949715,
+  "label": "Real",
+  "members": {
+   "ridge": 0.004251723941354957,
+   "random_forest": 9.44991591857935e-08,
+   "hist_boosting": 9.120777077109376e-08
+  },
+  "encoding": {
+   "fps": 23.976,
+   "duration_s": 5.005,
+   "bits_per_pixel": 0.1193,
+   "matches_open_generator_encoding": false
+  },
+  "warnings": [
+   "Escore de demonstracao: sem limiar operacional validado (protocolo).",
+   "Emenda 3: metadados do arquivo (duracao, FPS) separam falsos abertos de reais; o modelo pode herdar esse atalho.",
+   "Nos geradores comerciais a generalizacao foi heterogenea (Grok e Kling perto do acaso)."
+  ],
+  "elapsed_s": 62.6,
+  "demo": {
+   "true_label": "Real",
+   "family": "Real",
+   "video_id": "df26__real__Direct_to_Camera_Casual__0brsdTeKef8_43_19to235",
+   "in_training": true,
+   "description": "Real (visto no treino)"
+  }
+ },
+ "81b4e819d15573a794585023ad9a7e1809050da8f125c2ddf07feb66a017a358": {
+  "ensemble_probability_fake": 0.9353023473291403,
+  "label": "Fake",
+  "members": {
+   "ridge": 0.8580132165767463,
+   "random_forest": 0.9667243659837744,
+   "hist_boosting": 0.9811694594269003
+  },
+  "encoding": {
+   "fps": 24.0,
+   "duration_s": 5.042,
+   "bits_per_pixel": 0.0286,
+   "matches_open_generator_encoding": true
+  },
+  "warnings": [
+   "Escore de demonstracao: sem limiar operacional validado (protocolo).",
+   "Emenda 3: metadados do arquivo (duracao, FPS) separam falsos abertos de reais; o modelo pode herdar esse atalho.",
+   "Nos geradores comerciais a generalizacao foi heterogenea (Grok e Kling perto do acaso)."
+  ],
+  "elapsed_s": 63.6,
+  "demo": {
+   "true_label": "Fake",
+   "family": "HunyuanVideo_1.5",
+   "video_id": "df26__fake__Direct_to_Camera_Casual__HunyuanVideo_1.5_14b_i2v__-NMs56pQ9EE_52_3",
+   "in_training": true,
+   "description": "HunyuanVideo_1.5 (visto no treino)"
+  }
+ },
+ "e46a3cdc6441ab0a5481a1bb2d926b3841470d11a730ba37efeb7e50ac774bf1": {
+  "ensemble_probability_fake": 0.9379648457055595,
+  "label": "Fake",
+  "members": {
+   "ridge": 0.8399022834280061,
+   "random_forest": 0.9888083731659674,
+   "hist_boosting": 0.9851838805227051
+  },
+  "encoding": {
+   "fps": 16.0,
+   "duration_s": 5.062,
+   "bits_per_pixel": 0.0495,
+   "matches_open_generator_encoding": true
+  },
+  "warnings": [
+   "Escore de demonstracao: sem limiar operacional validado (protocolo).",
+   "Emenda 3: metadados do arquivo (duracao, FPS) separam falsos abertos de reais; o modelo pode herdar esse atalho.",
+   "Nos geradores comerciais a generalizacao foi heterogenea (Grok e Kling perto do acaso)."
+  ],
+  "elapsed_s": 64.7,
+  "demo": {
+   "true_label": "Fake",
+   "family": "Wan_2.2",
+   "video_id": "df26__fake__Direct_to_Camera_Casual__Wan_2.2_14b_i2v__-NMs56pQ9EE_52_3",
+   "in_training": true,
+   "description": "Wan_2.2 (visto no treino)"
+  }
+ },
+ "dc053ea3d7ca746c2c55e21607f4b800aee383c3e81e2c4d7659edebc8688f7e": {
+  "ensemble_probability_fake": 0.9772136653569007,
+  "label": "Fake",
+  "members": {
+   "ridge": 0.9582367441447607,
+   "random_forest": 0.9882068191107602,
+   "hist_boosting": 0.9851974328151812
+  },
+  "encoding": {
+   "fps": 24.0,
+   "duration_s": 4.01,
+   "bits_per_pixel": 0.1639,
+   "matches_open_generator_encoding": false
+  },
+  "warnings": [
+   "Escore de demonstracao: sem limiar operacional validado (protocolo).",
+   "Emenda 3: metadados do arquivo (duracao, FPS) separam falsos abertos de reais; o modelo pode herdar esse atalho.",
+   "Nos geradores comerciais a generalizacao foi heterogenea (Grok e Kling perto do acaso)."
+  ],
+  "elapsed_s": 72.1,
+  "demo": {
+   "true_label": "Fake",
+   "family": "Veo_3.1",
+   "video_id": "df26__fake__Direct_to_Camera_Casual__Veo_3.1__-NMs56pQ9EE_52_3",
+   "in_training": false,
+   "description": "Veo_3.1 (nao visto no treino)"
+  }
+ },
+ "dfc525fe7ec782ecd78befcd7655f24403178a3a26d21c65aff445d39afa17e0": {
+  "ensemble_probability_fake": 0.7785397014888603,
+  "label": "Fake",
+  "members": {
+   "ridge": 0.3742365367412143,
+   "random_forest": 0.9767933646229205,
+   "hist_boosting": 0.9845892031024461
+  },
+  "encoding": {
+   "fps": 24.0,
+   "duration_s": 6.042,
+   "bits_per_pixel": 0.1756,
+   "matches_open_generator_encoding": false
+  },
+  "warnings": [
+   "Escore de demonstracao: sem limiar operacional validado (protocolo).",
+   "Emenda 3: metadados do arquivo (duracao, FPS) separam falsos abertos de reais; o modelo pode herdar esse atalho.",
+   "Nos geradores comerciais a generalizacao foi heterogenea (Grok e Kling perto do acaso)."
+  ],
+  "elapsed_s": 70.3,
+  "demo": {
+   "true_label": "Fake",
+   "family": "Grok_Imagine",
+   "video_id": "df26__fake__Direct_to_Camera_Casual__Grok_Imagine__-NMs56pQ9EE_52_3",
+   "in_training": false,
+   "description": "Grok_Imagine (nao visto no treino)"
+  }
+ },
+ "07342a90f4f522fcf706c1a8a72463983f2fdb76efd3d66103e6952d51b9d8bb": {
+  "ensemble_probability_fake": 0.3841552864158597,
+  "label": "Real",
+  "members": {
+   "ridge": 0.07581382846944254,
+   "random_forest": 0.11575554702907695,
+   "hist_boosting": 0.9608964837490596
+  },
+  "encoding": {
+   "fps": 24.0,
+   "duration_s": 5.042,
+   "bits_per_pixel": 0.2167,
+   "matches_open_generator_encoding": false
+  },
+  "warnings": [
+   "Escore de demonstracao: sem limiar operacional validado (protocolo).",
+   "Emenda 3: metadados do arquivo (duracao, FPS) separam falsos abertos de reais; o modelo pode herdar esse atalho.",
+   "Nos geradores comerciais a generalizacao foi heterogenea (Grok e Kling perto do acaso)."
+  ],
+  "elapsed_s": 71.1,
+  "demo": {
+   "true_label": "Fake",
+   "family": "Kling_3.0",
+   "video_id": "df26__fake__Direct_to_Camera_Casual__Kling_3.0__0brsdTeKef8_43_19to235",
+   "in_training": false,
+   "description": "Kling_3.0 (nao visto no treino)"
+  }
+ },
+ "90017234d490ea61ed81b71c7e095da901f246f4c75391269d0d56f121180638": {
+  "ensemble_probability_fake": 0.026362245131648327,
+  "label": "Real",
+  "members": {
+   "ridge": 0.07604886215299976,
+   "random_forest": 0.0030374164264728443,
+   "hist_boosting": 4.568154723778119e-07
+  },
+  "encoding": {
+   "fps": 30.0,
+   "duration_s": 5.015,
+   "bits_per_pixel": 0.2557,
+   "matches_open_generator_encoding": false
+  },
+  "warnings": [
+   "Escore de demonstracao: sem limiar operacional validado (protocolo).",
+   "Emenda 3: metadados do arquivo (duracao, FPS) separam falsos abertos de reais; o modelo pode herdar esse atalho.",
+   "Nos geradores comerciais a generalizacao foi heterogenea (Grok e Kling perto do acaso)."
+  ],
+  "elapsed_s": 67.3,
+  "demo": {
+   "true_label": "Fake",
+   "family": "Wan_2.6",
+   "video_id": "df26__fake__Direct_to_Camera_Casual__Wan_2.6__-NMs56pQ9EE_52_3",
+   "in_training": false,
+   "description": "Wan_2.6 (nao visto no treino)"
+  }
+ }
+}

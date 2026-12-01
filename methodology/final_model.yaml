@@ -8,4 +8,4 @@ decision_threshold: 0.5           # so para demonstracao; nao ha limiar operacio
 training:
   include_commercial: false       # comerciais sao so avaliacao (protocolo)
   exclude_reserved_origins: false # modelo final pode usar todas as origens; a avaliacao honesta e a da Emenda 4 (7 folds)
-output_dir: data/models/final_ensemble_v1
+output_dir: artifacts/final_ensemble_v1
